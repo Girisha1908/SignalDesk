@@ -34,7 +34,7 @@ SignalDesk has no AI inside. Claude runs in your own Claude account and reaches 
 | Health check | https://signaldesk-dam8.onrender.com/healthz |
 | Product spec | [docs/SPEC.md](docs/SPEC.md) |
 
-The workspace key and the demo passwords are in the submission, not in this public repository. The app runs on Render's free plan, which sleeps after 15 minutes without visits; the first request after that takes 30 to 50 seconds.
+The workspace key and the demo passwords are in the submission, not in this public repository.
 
 ## Demo logins
 
