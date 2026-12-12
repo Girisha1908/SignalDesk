@@ -1,0 +1,65 @@
+{% extends "team/shell.html" %}
+{% from "components/ui.html" import page_header, chip, empty_state, button_primary, button_secondary, input_class %}
+{% block content %}
+{{ page_header("SIGNALDESK · INBOX", "Drop it in once, let Claude process it later", "Paste or upload calls, transcripts and emails. Then tell Claude: Process my SignalDesk inbox.") }}
+
+<!-- Add to inbox -->
+<section aria-label="Add to inbox" class="bg-light-surface border border-light-outline rounded p-gutter-lg flex flex-col gap-gutter-md">
+  <div class="flex items-center justify-between gap-gutter-md">
+    <h2 class="font-title text-title-md text-light-on-surface">Add to inbox</h2>
+    <button type="button" class="{{ button_primary() }}" onclick="document.getElementById('inbox-form').classList.toggle('hidden')">Add to inbox</button>
+  </div>
+  <form id="inbox-form" class="hidden flex flex-col gap-gutter-sm" hx-post="/app/x/inbox" hx-encoding="multipart/form-data">
+    <div class="flex flex-wrap gap-gutter-sm">
+      <label class="flex flex-col gap-1"><span class="font-label text-label-sm text-light-on-surface-muted">Kind</span>
+        <select name="kind" class="{{ input_class() }} pr-8">
+          {% for k in ["call", "transcript", "email", "other"] %}<option value="{{ k }}">{{ k|capitalize }}</option>{% endfor %}
+        </select></label>
+      <label class="flex flex-col gap-1"><span class="font-label text-label-sm text-light-on-surface-muted">Account (optional)</span>
+        <select name="account_id" class="{{ input_class() }} pr-8">
+          <option value="">Let Claude work it out</option>
+          {% for a in accounts %}<option value="{{ a.id }}">{{ a.name }}</option>{% endfor %}
+        </select></label>
+      <label class="flex flex-col gap-1 flex-1 min-w-48"><span class="font-label text-label-sm text-light-on-surface-muted">Title</span>
+        <input name="title" placeholder="e.g. Zippy Rides finance call, 11 Dec" class="{{ input_class() }}"></label>
+    </div>
+    <label class="flex flex-col gap-1"><span class="font-label text-label-sm text-light-on-surface-muted">Paste the text</span>
+      <textarea name="text" rows="6" class="{{ input_class() }} font-mono text-mono-sm"></textarea></label>
+    <div class="flex flex-wrap items-center justify-between gap-gutter-sm">
+      <label class="flex items-center gap-2 font-body text-body-sm text-light-on-surface-muted">or upload a .txt, .vtt or .md file (max 200 KB)
+        <input type="file" name="file" accept=".txt,.vtt,.md" class="font-body text-body-sm"></label>
+      <button type="submit" class="{{ button_secondary() }}">Add</button>
+    </div>
+  </form>
+</section>
+
+<nav aria-label="Inbox tabs" class="flex items-center gap-gutter-lg border-b border-light-outline">
+  {% for value, label in [("unprocessed", "Unprocessed"), ("processed", "Processed")] %}
+  <a href="/app/inbox?tab={{ value }}" {% if value == tab %}aria-current="page"{% endif %}
+     class="pb-2.5 border-b-2 font-label text-label-md {{ 'border-accent text-light-on-surface' if value == tab else 'border-transparent text-light-on-surface-muted hover:text-light-on-surface' }}">{{ label }} ({{ counts[value] }})</a>
+  {% endfor %}
+</nav>
+
+<section aria-label="Inbox items" class="flex flex-col gap-3">
+  {% for item in items %}
+  <details class="bg-light-surface border border-light-outline rounded">
+    <summary class="px-gutter-lg py-gutter-md flex flex-wrap items-center justify-between gap-gutter-sm cursor-pointer">
+      <span class="flex flex-wrap items-center gap-2">
+        {{ chip(item.kind) }}
+        <span class="font-label text-label-md">{{ item.title }}</span>
+        <span class="font-body text-body-sm text-light-on-surface-muted">{{ account_names.get(item.account_id, "Account not set") }}</span>
+      </span>
+      <span class="flex items-center gap-2 font-body text-body-sm text-light-on-surface-muted tabular-nums">
+        {% if item.status == "processed" and item.processed_source_id %}
+          <a href="/app/sources/{{ item.processed_source_id }}" class="text-link hover:underline">Processed → source</a>
+        {% elif item.status == "ignored" %}<span>Ignored</span>{% endif %}
+        {{ item.received_at|date }} · {{ "by " ~ item.created_by if item.created_by in ("inbound", "seed") else "added in app" }}
+      </span>
+    </summary>
+    <pre class="px-gutter-lg pb-gutter-md whitespace-pre-wrap break-words font-mono text-mono-sm text-light-on-surface">{{ item.body }}</pre>
+  </details>
+  {% else %}
+  {{ empty_state("Nothing waiting. Add a call note or email above, then ask Claude to process your SignalDesk inbox." if tab == "unprocessed" else "Nothing processed yet.") }}
+  {% endfor %}
+</section>
+{% endblock %}

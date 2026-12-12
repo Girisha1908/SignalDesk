@@ -1,0 +1,21 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+/* Material Symbols sizing, as in the Stitch screens. */
+.material-symbols-outlined { display: inline-block; width: 1em; height: 1em; line-height: 1 !important;
+  overflow: hidden; white-space: nowrap; direction: ltr; vertical-align: middle; }
+
+/* Signal quotes: two lines until clicked. */
+.quote-clamp { display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; cursor: pointer; }
+.quote-clamp.expanded { -webkit-line-clamp: unset; display: block; }
+
+/* Tag badge legend on hover. */
+.tag-badge { position: relative; }
+.tag-badge:hover::after { content: "V verified · A our assumption · C ask the customer"; position: absolute; left: 0;
+  top: calc(100% + 4px); white-space: nowrap; background: #1C1917; color: #FAFAF9; font-size: 11px; padding: 4px 8px;
+  border-radius: 4px; z-index: 10; font-family: Inter, sans-serif; letter-spacing: 0; }
+
+/* HTMX: a small "Saved" flash. */
+.saved-flash { animation: fade 1.6s ease-out forwards; }
+@keyframes fade { 0%, 60% { opacity: 1; } 100% { opacity: 0; } }

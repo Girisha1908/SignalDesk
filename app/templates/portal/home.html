@@ -1,0 +1,54 @@
+{% extends "base.html" %}
+{# Customer portal. Only PortalItem fields reach this template: title, status,
+   note and the date this account raised it. Nothing else is passed in. #}
+{% block title %}{{ workspace_name }} · Customer portal{% endblock %}
+{% block body %}
+<div class="min-h-screen flex flex-col justify-between bg-light-surface">
+  <div>
+    <header class="border-b border-light-outline bg-light-surface">
+      <div class="max-w-5xl mx-auto px-gutter-xl py-4 flex flex-wrap items-center justify-between gap-gutter-md">
+        <div class="flex items-center gap-2.5">
+          <span class="w-7 h-7 rounded border border-light-outline bg-light-surface-subtle inline-flex items-center justify-center" aria-hidden="true">
+            <span class="material-symbols-outlined text-body-md">north_east</span>
+          </span>
+          <span class="font-label text-label-md">{{ workspace_name }} <span class="text-light-on-surface-muted font-body">· Customer portal</span></span>
+        </div>
+        <div class="flex flex-wrap items-center gap-2 font-body text-body-sm text-light-on-surface-muted">
+          <span class="font-label text-label-sm text-light-on-surface">{{ account_name }}</span>
+          <span aria-hidden="true">·</span>
+          <span class="font-mono text-mono-sm">{{ email }}</span>
+          <span aria-hidden="true">·</span>
+          <form method="post" action="/portal/logout" class="inline">
+            <button type="submit" class="font-label text-label-sm text-link hover:underline">Log out</button>
+          </form>
+        </div>
+      </div>
+    </header>
+
+    <main class="max-w-3xl mx-auto px-gutter-xl py-section flex flex-col gap-gutter-lg">
+      <div class="flex flex-col gap-gutter-xs pb-gutter-md border-b border-light-outline">
+        <span class="font-eyebrow text-eyebrow uppercase text-light-on-surface-muted">CUSTOMER PORTAL · {{ account_name|upper }}</span>
+        <h1 class="font-headline text-headline-lg text-light-on-surface text-balance">What you asked for, and where it stands</h1>
+      </div>
+
+      <section aria-label="Your requests" class="flex flex-col gap-gutter-md">
+        {% for item in items %}
+        <article class="bg-light-surface border border-light-outline rounded p-gutter-lg flex flex-col gap-2.5">
+          <div class="flex flex-wrap items-center justify-between gap-gutter-sm">
+            <h2 class="font-title text-title-md text-light-on-surface">{{ item.title }}</h2>
+            <span role="status" class="{{ status_class(item.status) }}">{{ item.status|capitalize }}</span>
+          </div>
+          {% if item.note %}<p class="font-body text-body-md text-light-on-surface">{{ item.note }}</p>{% endif %}
+          <p class="font-body text-body-sm text-light-on-surface-muted tabular-nums">You raised this on {{ item.raised_at|date }}</p>
+        </article>
+        {% else %}
+        <div class="border border-dashed border-light-outline rounded p-gutter-lg font-body text-body-sm text-light-on-surface-muted">
+          Nothing to show yet. When the team shares an update on something you asked for, it appears here.
+        </div>
+        {% endfor %}
+      </section>
+    </main>
+  </div>
+  <footer class="py-gutter-lg text-center"><p class="font-body text-body-sm text-light-on-surface-muted">Powered by SignalDesk</p></footer>
+</div>
+{% endblock %}

@@ -1,0 +1,121 @@
+{% extends "team/shell.html" %}
+{% from "components/ui.html" import page_header, chip, priority_pill, status_pill, portal_switch, empty_state, button_primary, button_secondary, input_class %}
+{% block content %}
+{{ page_header("SIGNALDESK · REQUESTS", "Every feature request, with the evidence behind it") }}
+
+<div class="flex flex-wrap items-center justify-between gap-gutter-md">
+  <div class="flex flex-wrap items-center gap-gutter-md">
+    <!-- Status filter -->
+    <nav aria-label="Filter requests by status" class="inline-flex items-center rounded border border-light-outline bg-light-surface-subtle p-0.5 gap-0.5">
+      {% for value, label in [("", "All")] + status_tabs + [("waiting", "Waiting on us")] %}
+        {% set selected = (status or "") == value %}
+        <a href="/app/requests?status={{ value }}&sort={{ sort }}{% if q %}&q={{ q|urlencode }}{% endif %}"
+           {% if selected %}aria-current="page"{% endif %}
+           class="rounded-sm px-3 py-1.5 font-label text-label-sm border transition-colors duration-state-change ease-state-change {{ 'bg-light-surface text-light-on-surface border-light-outline' if selected else 'text-light-on-surface-muted border-transparent hover:text-light-on-surface' }}">{{ label }}</a>
+      {% endfor %}
+    </nav>
+    <!-- Search -->
+    <form method="get" action="/app/requests" class="relative">
+      <input type="hidden" name="status" value="{{ status or '' }}">
+      <input type="hidden" name="sort" value="{{ sort }}">
+      <span class="material-symbols-outlined text-body-md text-light-on-surface-muted absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" aria-hidden="true">search</span>
+      <input name="q" type="search" value="{{ q or '' }}" placeholder="Search requests..." aria-label="Search requests" class="{{ input_class() }} w-60 pl-9">
+    </form>
+  </div>
+
+  {% if user.role == "admin" and status != "waiting" %}
+  <button type="button" class="{{ button_primary() }} {{ 'opacity-50 cursor-not-allowed' if not push_count }}"
+    {% if push_count %}
+    hx-post="/app/x/requests/push-all" hx-vals='{"status": "{{ status or '' }}", "q": "{{ (q or '')|replace('"', '') }}"}'
+    hx-confirm="Make {{ push_count }} request{{ '' if push_count == 1 else 's' }} in this list visible to customers? Requests with status New are skipped."
+    {% else %}disabled title="Nothing to push: every non-new request in this list is already visible."{% endif %}>
+    Push all to portal
+  </button>
+  {% endif %}
+</div>
+
+{% if status == "waiting" %}
+<section aria-label="Waiting on us" class="flex flex-col gap-gutter-sm">
+  <p class="font-body text-body-sm text-light-on-surface-muted">Customers on planned or building requests who have had no email or status change for {{ stale_after_days }}+ days.</p>
+  {% if waiting %}
+  <div class="bg-light-surface border border-light-outline rounded overflow-x-auto">
+    <table class="w-full text-left border-collapse">
+      <thead>
+        <tr class="border-b border-light-outline bg-light-surface-subtle">
+          <th scope="col" class="px-gutter-lg py-3 font-eyebrow text-eyebrow uppercase text-light-on-surface-muted">Account</th>
+          <th scope="col" class="px-gutter-md py-3 font-eyebrow text-eyebrow uppercase text-light-on-surface-muted">Request</th>
+          <th scope="col" class="px-gutter-md py-3 font-eyebrow text-eyebrow uppercase text-light-on-surface-muted">Status</th>
+          <th scope="col" class="px-gutter-md py-3 font-eyebrow text-eyebrow uppercase text-light-on-surface-muted text-right">Days waiting</th>
+          <th scope="col" class="px-gutter-md py-3 font-eyebrow text-eyebrow uppercase text-light-on-surface-muted text-right">ARR</th>
+          <th scope="col" class="px-gutter-lg py-3"><span class="sr-only">Action</span></th>
+        </tr>
+      </thead>
+      <tbody class="divide-y divide-light-outline">
+        {% for w in waiting %}
+        <tr class="transition-colors duration-state-change ease-state-change hover:bg-light-surface-subtle">
+          <td class="px-gutter-lg py-gutter-md"><a href="/app/accounts/{{ w.account_id }}" class="font-label text-label-md text-light-on-surface hover:text-link hover:underline">{{ w.account_name }}</a></td>
+          <td class="px-gutter-md py-gutter-md"><a href="/app/requests/{{ w.request_id }}" class="font-body text-body-md text-light-on-surface hover:text-link hover:underline">{{ w.title }}</a></td>
+          <td class="px-gutter-md py-gutter-md">{{ status_pill(w.status) }}</td>
+          <td class="px-gutter-md py-gutter-md text-right font-body text-body-md tabular-nums text-accent">{{ w.days }} days</td>
+          <td class="px-gutter-md py-gutter-md text-right font-body text-body-md tabular-nums whitespace-nowrap">{{ w.arr|money(workspace.currency) }}</td>
+          <td class="px-gutter-lg py-gutter-md text-right"><a href="/app/requests/{{ w.request_id }}?email=update#email" class="{{ button_secondary() }}">Send update</a></td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+  {% else %}
+    {{ empty_state("Nobody is waiting. Every customer on a planned or building request has heard from you recently.") }}
+  {% endif %}
+</section>
+{% else %}
+<section aria-label="Feature requests" class="flex flex-col gap-gutter-sm">
+  {% if rows %}
+  <div class="bg-light-surface border border-light-outline rounded overflow-x-auto">
+    <table class="w-full text-left border-collapse">
+      <thead>
+        <tr class="border-b border-light-outline bg-light-surface-subtle">
+          <th scope="col" class="px-gutter-lg py-3 font-eyebrow text-eyebrow uppercase text-light-on-surface-muted">Request</th>
+          {% set base = "/app/requests?status=" ~ (status or "") ~ ("&q=" ~ q|urlencode if q else "") %}
+          <th scope="col" class="px-gutter-md py-3 font-eyebrow text-eyebrow uppercase text-right" {% if sort == "arr" %}aria-sort="descending"{% endif %}>
+            <a href="{{ base }}&sort=arr" class="{{ 'text-accent' if sort == 'arr' else 'text-light-on-surface-muted hover:text-light-on-surface' }}">ARR{{ " ↓" if sort == "arr" }}</a></th>
+          <th scope="col" class="px-gutter-md py-3 font-eyebrow text-eyebrow uppercase text-right" {% if sort == "accounts" %}aria-sort="descending"{% endif %}>
+            <a href="{{ base }}&sort=accounts" class="{{ 'text-accent' if sort == 'accounts' else 'text-light-on-surface-muted hover:text-light-on-surface' }}">Accounts{{ " ↓" if sort == "accounts" }}</a></th>
+          <th scope="col" class="px-gutter-md py-3 font-eyebrow text-eyebrow uppercase text-light-on-surface-muted text-right">Mentions</th>
+          <th scope="col" class="px-gutter-md py-3 font-eyebrow text-eyebrow uppercase text-light-on-surface-muted">Urgency</th>
+          <th scope="col" class="px-gutter-md py-3 font-eyebrow text-eyebrow uppercase text-light-on-surface-muted">Status</th>
+          <th scope="col" class="px-gutter-md py-3 font-eyebrow text-eyebrow uppercase text-light-on-surface-muted">Portal</th>
+          <th scope="col" class="px-gutter-lg py-3 font-eyebrow text-eyebrow uppercase text-light-on-surface-muted text-right">First mentioned</th>
+        </tr>
+      </thead>
+      <tbody class="divide-y divide-light-outline">
+        {% for row in rows %}{% set r = row.request %}
+        <tr class="transition-colors duration-state-change ease-state-change hover:bg-light-surface-subtle">
+          <td class="px-gutter-lg py-gutter-md">
+            <div class="flex flex-col gap-1.5">
+              <a href="/app/requests/{{ r.id }}" class="font-label text-label-md text-light-on-surface hover:text-link hover:underline">{{ r.title }}</a>
+              <div class="flex flex-wrap items-center gap-1.5">
+                {{ chip(classification_label(r.classification)) }}
+                {% if r.impact_type %}{{ chip(r.impact_type) }}{% endif %}
+              </div>
+            </div>
+          </td>
+          <td class="px-gutter-md py-gutter-md text-right font-body text-body-md tabular-nums whitespace-nowrap">{{ row.arr|money(workspace.currency) }}</td>
+          <td class="px-gutter-md py-gutter-md text-right font-body text-body-md tabular-nums">{{ row.accounts }}</td>
+          <td class="px-gutter-md py-gutter-md text-right font-body text-body-md tabular-nums">{{ row.mentions }}</td>
+          <td class="px-gutter-md py-gutter-md">{{ priority_pill(r.urgency) }}</td>
+          <td class="px-gutter-md py-gutter-md">{{ status_pill(r.status) }}</td>
+          <td class="px-gutter-md py-gutter-md">{{ portal_switch(r, user.role == "admin") }}</td>
+          <td class="px-gutter-lg py-gutter-md text-right whitespace-nowrap font-body text-body-sm text-light-on-surface-muted tabular-nums">{{ r.first_mentioned_at|date }}</td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+  {% else %}
+    {{ empty_state("No requests match. In Claude, paste a call note and say: Log the signals from this in SignalDesk.") }}
+  {% endif %}
+  <p class="font-body text-body-sm text-light-on-surface-muted tabular-nums">Customer portal: {{ visible }} of {{ total }} requests visible to customers</p>
+</section>
+{% endif %}
+{% endblock %}

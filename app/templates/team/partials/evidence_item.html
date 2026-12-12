@@ -1,0 +1,22 @@
+{# One quote behind a request. Needs `e` (EvidenceRow) and `r` (the request). #}
+{% from "components/ui.html" import avatar, chip, tag_badge, quote_chip %}
+<article id="evidence-{{ e.signal.id }}" class="bg-light-surface border border-light-outline rounded p-gutter-md flex flex-col gap-2">
+  <div class="flex items-center justify-between gap-gutter-sm">
+    <div class="flex items-center gap-2 min-w-0">
+      {{ avatar(e.account_name) }}
+      <span class="font-label text-label-md text-light-on-surface">{{ e.account_name }}</span>
+      <span class="font-body text-body-sm text-light-on-surface-muted" title="{{ e.source.occurred_at|date }}">{{ e.source.occurred_at|ago }}</span>
+    </div>
+    <div class="flex items-center gap-1.5 shrink-0">{{ chip(e.source.kind) }}{{ tag_badge(e.signal.tag) }}</div>
+  </div>
+  <span class="font-body text-body-sm text-light-on-surface-muted">{{ e.source.title }} · {{ e.source.occurred_at|date }}</span>
+  <p class="font-body text-body-sm italic text-light-on-surface">“{{ e.signal.quote }}”</p>
+  <div class="flex items-center justify-between gap-3">
+    {{ quote_chip(e.signal.quote_status, e.signal.quote_score) }}
+    <span class="flex items-center gap-3">
+    <a href="/app/sources/{{ e.source.id }}?signal={{ e.signal.id }}" class="font-label text-label-sm text-link hover:underline">View source</a>
+    <button type="button" class="font-label text-label-sm text-link hover:underline"
+      hx-get="/app/x/signals/{{ e.signal.id }}/edit?as=evidence&request_id={{ r.id }}" hx-target="#evidence-{{ e.signal.id }}" hx-swap="outerHTML">Edit</button>
+    </span>
+  </div>
+</article>

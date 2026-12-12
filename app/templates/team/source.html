@@ -1,0 +1,36 @@
+{% extends "team/shell.html" %}
+{% from "components/ui.html" import page_header, chip, quote_chip, empty_state %}
+{% block content %}
+{{ page_header("SIGNALDESK · SOURCE · " ~ source.kind|upper, source.title) }}
+
+<div class="flex flex-wrap items-center gap-2 font-body text-body-sm text-light-on-surface-muted">
+  <a href="/app/accounts/{{ account.id }}" class="font-label text-label-md text-light-on-surface hover:underline">{{ account.name }}</a>
+  <span>·</span>{{ chip(source.kind) }}<span>·</span><span class="tabular-nums">{{ source.occurred_at|date }}</span>
+  {% if source.url %}<span>·</span><a href="{{ source.url }}" target="_blank" rel="noopener" class="text-link hover:underline">Original</a>{% endif %}
+</div>
+
+{% if signal %}
+<section class="border border-light-outline rounded p-gutter-md flex flex-col gap-2 bg-light-surface-subtle">
+  <div class="flex flex-wrap items-center gap-2">
+    <span class="font-eyebrow text-eyebrow uppercase text-light-on-surface-muted">QUOTE FOR</span>
+    <span class="font-label text-label-md">{{ signal.title }}</span>
+    {{ quote_chip(signal.quote_status, signal.quote_score) }}
+  </div>
+  <p class="font-body text-body-sm italic">“{{ signal.quote }}”</p>
+  {% if verdict and verdict.status == "close_match" %}
+  <p class="font-body text-body-sm text-light-on-surface-muted">Highlighted below: the closest passage ({{ (verdict.score * 100)|round|int }}% match).</p>
+  {% elif verdict and verdict.status == "not_found" %}
+  <p class="font-body text-body-sm text-red-700">This quote is not in the source text below. Ask Claude to fix it with the customer's exact words (update_signal_quote).</p>
+  {% endif %}
+</section>
+{% endif %}
+
+{% if source.body %}
+<article class="bg-light-surface border border-light-outline rounded p-gutter-lg">
+  <pre class="whitespace-pre-wrap break-words font-mono text-mono-md text-light-on-surface">{{ parts[0] }}{% if parts[1] %}<mark id="quote" class="bg-accent-soft text-light-on-surface rounded-sm px-0.5 ring-1 ring-accent/40">{{ parts[1] }}</mark>{% endif %}{{ parts[2] }}</pre>
+</article>
+{% if parts[1] %}<script>document.getElementById("quote").scrollIntoView({block: "center"});</script>{% endif %}
+{% else %}
+{{ empty_state("This source was logged before SignalDesk stored source text, so there is nothing to show.") }}
+{% endif %}
+{% endblock %}

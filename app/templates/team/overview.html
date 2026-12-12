@@ -1,0 +1,58 @@
+{% extends "team/shell.html" %}
+{% from "components/ui.html" import page_header, metric_card, chip, status_pill, activity_line, empty_state %}
+{% block content %}
+{{ page_header("SIGNALDESK · OVERVIEW", "What your customers told you this week") }}
+
+{% if show_try %}{% include "team/partials/try_claude.html" %}{% endif %}
+
+<section aria-label="Metrics" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 xl:grid-cols-7 gap-gutter-md items-stretch">
+  {{ metric_card("OPEN REQUESTS", m.open_requests, m.new_this_week ~ " new this week") }}
+  {{ metric_card("ARR BEHIND OPEN REQUESTS", m.open_arr|money(workspace.currency), "each account counted once") }}
+  {{ metric_card("OPPORTUNITIES", m.opportunities, m.high_opportunities ~ " high priority") }}
+  {{ metric_card("RISKS", m.risks, m.high_risks ~ " high priority") }}
+  {{ metric_card("ARR AT RISK", m.arr_at_risk|money(workspace.currency), "accounts with an open risk, each counted once") }}
+  {{ metric_card("VERIFIED", m.verified_pct ~ "%", "of quotes found word for word in the source") }}
+  <a href="/app/requests?status=waiting" class="block h-full hover:opacity-90">{{ metric_card("CUSTOMERS WAITING", m.waiting, m.waiting_arr|money(workspace.currency) ~ " ARR · no update in " ~ m.stale_after_days ~ "+ days") }}</a>
+</section>
+
+<section aria-label="Requests and agent activity" class="grid grid-cols-1 lg:grid-cols-12 gap-gutter-lg items-start">
+  <article class="lg:col-span-7 bg-light-surface border border-light-outline rounded flex flex-col">
+    <header class="px-gutter-lg py-gutter-md border-b border-light-outline flex items-center justify-between gap-gutter-md">
+      <h2 class="font-title text-title-md text-light-on-surface">Top requests by ARR</h2>
+      <a href="/app/requests" class="font-label text-label-sm text-link hover:underline">View all</a>
+    </header>
+    {% if top_requests %}
+    <div class="divide-y divide-light-outline">
+      {% for row in top_requests %}
+      <a href="/app/requests/{{ row.request.id }}" class="px-gutter-lg py-gutter-md flex items-center justify-between gap-gutter-md transition-colors duration-state-change ease-state-change hover:bg-light-surface-subtle">
+        <div class="flex flex-col gap-gutter-xs min-w-0">
+          <div class="flex flex-wrap items-center gap-gutter-sm">
+            <span class="font-body text-body-md text-light-on-surface">{{ row.request.title }}</span>
+            {{ chip(classification_label(row.request.classification)) }}
+          </div>
+          <span class="font-body text-body-sm text-light-on-surface-muted tabular-nums">{{ row.arr|money(workspace.currency) }} ARR · {{ row.accounts }} account{{ '' if row.accounts == 1 else 's' }} · {{ row.mentions }} mention{{ '' if row.mentions == 1 else 's' }}</span>
+        </div>
+        {{ status_pill(row.request.status) }}
+      </a>
+      {% endfor %}
+    </div>
+    {% else %}
+    <div class="p-gutter-lg">{{ empty_state("No requests yet. In Claude, paste a call note and say: Log the signals from this in SignalDesk.") }}</div>
+    {% endif %}
+  </article>
+
+  <article class="lg:col-span-5 bg-light-surface border border-light-outline rounded flex flex-col">
+    <header class="px-gutter-lg py-gutter-md border-b border-light-outline flex items-center justify-between gap-gutter-md">
+      <h2 class="font-title text-title-md text-light-on-surface">Latest from Claude</h2>
+      <a href="/app/activity" class="font-eyebrow text-eyebrow uppercase text-accent hover:underline">AGENT LOG</a>
+    </header>
+    {% if lines %}
+    <ul class="divide-y divide-light-outline">
+      {% for line in lines %}{{ activity_line(line) }}{% endfor %}
+    </ul>
+    {% else %}
+    <div class="p-gutter-lg">{{ empty_state("Nothing yet. Connect Claude in Settings, then ask it to log a call note.") }}</div>
+    {% endif %}
+  </article>
+</section>
+{% endblock %}

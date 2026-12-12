@@ -1,0 +1,12 @@
+{% extends "team/shell.html" %}
+{% from "components/ui.html" import page_header, empty_state %}
+{% block content %}
+{{ page_header("SIGNALDESK · ACTION CENTRE", "What to do next") }}
+{% if tasks %}
+<ul class="bg-light-surface border border-light-outline rounded divide-y divide-light-outline">
+  {% for t in tasks %}{% include "team/partials/task_row.html" %}{% endfor %}
+</ul>
+{% else %}
+{{ empty_state("No tasks yet. Click → Create task on a signal, or ask Claude to create a task in SignalDesk.") }}
+{% endif %}
+{% endblock %}

@@ -1,0 +1,40 @@
+{# Inline edit of a signal's title, priority, tag and category. The quote is
+   shown but not editable: it must stay the customer's exact words.
+   Needs `s`, `categories` (usable for this type), `as_` and `request_id`. #}
+{% from "components/ui.html" import input_class, button_secondary %}
+{% set target_id = ("signal-" if as_ == "card" else "evidence-") ~ s.id %}
+<form id="{{ target_id }}" class="bg-light-surface border border-accent/50 rounded p-gutter-md flex flex-col gap-gutter-sm"
+      hx-post="/app/x/signals/{{ s.id }}?as={{ as_ }}&request_id={{ request_id or '' }}" hx-target="this" hx-swap="outerHTML">
+  <label class="flex flex-col gap-1">
+    <span class="font-label text-label-sm text-light-on-surface-muted">Title</span>
+    <input name="title" value="{{ s.title }}" required class="{{ input_class() }}">
+  </label>
+  <p class="font-body text-body-sm italic text-light-on-surface-muted">“{{ s.quote }}” <span class="not-italic">(quotes stay verbatim)</span></p>
+  <div class="flex flex-wrap gap-gutter-md">
+    <label class="flex flex-col gap-1">
+      <span class="font-label text-label-sm text-light-on-surface-muted">Priority</span>
+      <select name="priority" class="{{ input_class() }} pr-8">
+        {% for v in ["high", "medium", "low"] %}<option value="{{ v }}" {{ "selected" if s.priority == v }}>{{ v|upper }}</option>{% endfor %}
+      </select>
+    </label>
+    <label class="flex flex-col gap-1">
+      <span class="font-label text-label-sm text-light-on-surface-muted">Tag</span>
+      <select name="tag" class="{{ input_class() }} pr-8">
+        {% for v, label in [("V", "V verified"), ("A", "A our assumption"), ("C", "C ask the customer")] %}<option value="{{ v }}" {{ "selected" if s.tag == v }}>{{ label }}</option>{% endfor %}
+      </select>
+    </label>
+    {% if s.type != "request" %}
+    <label class="flex flex-col gap-1">
+      <span class="font-label text-label-sm text-light-on-surface-muted">Category</span>
+      <select name="category_id" class="{{ input_class() }} pr-8">
+        {% for cat in categories %}<option value="{{ cat.id }}" {{ "selected" if s.category_id == cat.id }}>{{ cat.name }}{{ " (suggested)" if cat.status == "suggested" }}</option>{% endfor %}
+      </select>
+    </label>
+    {% endif %}
+  </div>
+  <div class="flex justify-end gap-2">
+    <button type="button" class="{{ button_secondary() }}"
+      hx-get="/app/x/signals/{{ s.id }}?as={{ as_ }}&request_id={{ request_id or '' }}" hx-target="#{{ target_id }}" hx-swap="outerHTML">Cancel</button>
+    <button type="submit" class="{{ button_secondary() }} border-accent text-accent">Save</button>
+  </div>
+</form>

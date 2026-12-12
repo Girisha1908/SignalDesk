@@ -1,0 +1,33 @@
+{% extends "team/shell.html" %}
+{% from "components/ui.html" import page_header, empty_state %}
+{% block content %}
+{{ page_header("SIGNALDESK · OUTBOX", "Every email sent to customers", "Planned and shipped updates, sent only after an admin confirms. " ~ ("Sent with SMTP." if mode == "smtp" else "Demo mode: emails are logged here, not sent.")) }}
+{% if emails %}
+<div class="bg-light-surface border border-light-outline rounded overflow-x-auto">
+  <table class="w-full text-left border-collapse">
+    <thead>
+      <tr class="border-b border-light-outline bg-light-surface-subtle">
+        {% for h in ["To", "Subject", "Request", "Status", "Created"] %}<th scope="col" class="px-gutter-md first:pl-gutter-lg py-3 font-eyebrow text-eyebrow uppercase text-light-on-surface-muted">{{ h }}</th>{% endfor %}
+      </tr>
+    </thead>
+    <tbody class="divide-y divide-light-outline">
+      {% for e in emails %}
+      <tr class="hover:bg-light-surface-subtle">
+        <td class="pl-gutter-lg px-gutter-md py-3 font-mono text-mono-sm">{{ e.to_email }}</td>
+        <td class="px-gutter-md py-3"><a href="/app/outbox/{{ e.id }}" class="font-label text-label-md hover:text-link hover:underline">{{ e.subject }}</a></td>
+        <td class="px-gutter-md py-3 font-body text-body-sm">{% if e.request_id %}<a href="/app/requests/{{ e.request_id }}" class="hover:underline">{{ titles.get(e.request_id, "") }}</a>{% elif e.kind == "digest" %}<a href="/app/digest" class="hover:underline">Monday digest</a>{% endif %}</td>
+        <td class="px-gutter-md py-3">
+          {% set colours = {"sent": "bg-priority-high text-on-priority-high", "logged": "bg-priority-low text-on-priority-low",
+                            "queued": "bg-priority-medium text-on-priority-medium", "failed": "bg-red-50 text-red-700"} %}
+          <span role="status" class="inline-flex items-center rounded-full px-2.5 py-0.5 font-label text-label-sm {{ colours[e.status] }}">{{ e.status|capitalize }}</span>
+        </td>
+        <td class="px-gutter-md py-3 font-body text-body-sm text-light-on-surface-muted tabular-nums whitespace-nowrap">{{ e.created_at|date }} {{ e.created_at|time }}</td>
+      </tr>
+      {% endfor %}
+    </tbody>
+  </table>
+</div>
+{% else %}
+{{ empty_state("No emails yet. Set a request to Planned or Shipped, check the preview on the request, and confirm.") }}
+{% endif %}
+{% endblock %}

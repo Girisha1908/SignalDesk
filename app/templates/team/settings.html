@@ -1,0 +1,193 @@
+{% extends "team/shell.html" %}
+{% from "components/ui.html" import page_header, chip, empty_state, button_primary, button_secondary, input_class %}
+{% block content %}
+{{ page_header("SIGNALDESK · SETTINGS", "Connect Claude") }}
+
+<div class="grid grid-cols-1 lg:grid-cols-12 gap-gutter-lg items-stretch">
+  <!-- MCP connection -->
+  <section aria-label="MCP connection" class="lg:col-span-7 h-full bg-light-surface border border-light-outline rounded p-gutter-lg flex flex-col gap-gutter-md">
+    <div class="flex flex-wrap items-center justify-between gap-gutter-sm">
+      <h2 class="font-title text-title-md text-light-on-surface">MCP connection</h2>
+      <div class="flex items-center gap-2.5">
+        {% if last_claude_write %}
+        <span role="status" class="inline-flex items-center rounded-full bg-priority-high text-on-priority-high px-2.5 py-0.5 font-label text-label-sm">Connected</span>
+        <span class="font-body text-body-sm text-light-on-surface-muted tabular-nums">Last write from Claude {{ last_claude_write|ago }}</span>
+        {% else %}
+        <span role="status" class="inline-flex items-center rounded-full bg-priority-low text-on-priority-low px-2.5 py-0.5 font-label text-label-sm">Not connected yet</span>
+        {% endif %}
+      </div>
+    </div>
+
+    {% if user.role == "admin" %}
+    {# TODO (later): a "Generate new key" button that shows a new key once and stores
+       only its hash. Keep it disabled whenever DEMO_WORKSPACE_KEY is set, or a demo
+       reset would put the old key back. #}
+    <div class="flex flex-col gap-1.5">
+      <label for="mcp-url" class="font-label text-label-sm text-light-on-surface-muted">Connector URL (API key sign-in)</label>
+      <div class="flex items-center gap-2">
+        <input id="mcp-url" type="text" readonly value="{{ mcp_url }}" class="flex-1 rounded border border-light-outline bg-light-surface-subtle px-3 py-1.5 font-mono text-mono-sm focus:outline-none focus:ring-0">
+        <button type="button" class="{{ button_secondary() }}" onclick="navigator.clipboard.writeText(document.getElementById('mcp-url').value); this.lastElementChild.textContent='Copied'">
+          <span class="material-symbols-outlined text-body-sm" aria-hidden="true">content_copy</span><span>Copy</span>
+        </button>
+      </div>
+    </div>
+    <div class="flex flex-col gap-1.5">
+      <span class="font-label text-label-sm text-light-on-surface-muted">Connector URL (no sign-in)</span>
+      <code class="rounded border border-light-outline bg-light-surface-subtle px-3 py-1.5 font-mono text-mono-sm break-all">{{ masked_path_url }}</code>
+    </div>
+    <div class="flex flex-col gap-1.5">
+      <span class="font-label text-label-sm text-light-on-surface-muted">API key</span>
+      <code class="rounded border border-light-outline bg-light-surface-subtle px-3 py-1.5 font-mono text-mono-sm">{{ masked_key }}</code>
+      <p class="font-body text-body-sm text-light-on-surface-muted">Your key is in your setup instructions (SUBMISSION.md).</p>
+    </div>
+    {% else %}
+    <p class="font-body text-body-sm text-light-on-surface-muted">Ask an admin for the connector URL and key.</p>
+    {% endif %}
+  </section>
+
+  <!-- Three steps -->
+  <section aria-label="Three steps to connect" class="lg:col-span-5 h-full bg-light-surface border border-light-outline rounded p-gutter-lg flex flex-col gap-gutter-md">
+    <h2 class="font-title text-title-md text-light-on-surface">Three steps</h2>
+    <ol class="flex flex-col gap-3">
+      {% for icon, text in [
+        ("settings", "In Claude, open Settings, then Connectors."),
+        ("add_link", "Choose Add custom connector and paste a connector URL."),
+        ("key", "With the /mcp URL pick API key sign-in and paste your key. With the no-sign-in URL, the key is already in it."),
+      ] %}
+      <li class="flex items-start gap-2.5">
+        <span class="font-mono text-mono-xs text-light-on-surface-muted mt-0.5 shrink-0 tabular-nums">{{ loop.index }}.</span>
+        <span class="material-symbols-outlined text-body-md text-light-on-surface-muted shrink-0 mt-0.5" aria-hidden="true">{{ icon }}</span>
+        <span class="font-body text-body-sm">{{ text }}</span>
+      </li>
+      {% endfor %}
+    </ol>
+    <p class="font-body text-body-sm text-light-on-surface-muted border-t border-light-outline pt-gutter-sm">Then paste a call note into Claude and say: Log the signals from this in SignalDesk.</p>
+  </section>
+</div>
+
+<!-- Inbound email -->
+<section aria-label="Inbound email" class="bg-light-surface border border-light-outline rounded p-gutter-lg flex flex-col gap-1.5">
+  <h2 class="font-title text-title-md text-light-on-surface">Inbound email</h2>
+  <p class="font-body text-body-sm text-light-on-surface-muted">A mail forwarder or Zapier can post emails to your <a href="/app/inbox" class="text-link hover:underline">Inbox</a> as JSON <code class="font-mono text-mono-sm">{from, subject, text, received_at}</code>:</p>
+  <code class="rounded border border-light-outline bg-light-surface-subtle px-3 py-1.5 font-mono text-mono-sm break-all">POST {{ base_url }}/inbound/&lt;your inbound token&gt;</code>
+  <p class="font-body text-body-sm text-light-on-surface-muted">The token is in your setup instructions. Then tell Claude: Process my SignalDesk inbox.</p>
+</section>
+
+<!-- Email sending -->
+<section aria-label="Email sending" class="bg-light-surface border border-light-outline rounded p-gutter-lg flex flex-wrap items-center justify-between gap-gutter-md">
+  <div class="flex flex-col">
+    <h2 class="font-title text-title-md text-light-on-surface">Customer emails</h2>
+    <span class="font-body text-body-sm text-light-on-surface-muted">"Planned" and "shipped" emails an admin confirms on a request. See them in the <a href="/app/outbox" class="text-link hover:underline">Outbox</a>.</span>
+  </div>
+  {% if email_mode == "smtp" %}
+  <span role="status" class="inline-flex items-center rounded-full bg-priority-high text-on-priority-high px-2.5 py-0.5 font-label text-label-sm">Live (SMTP)</span>
+  {% else %}
+  <span role="status" class="inline-flex items-center rounded-full bg-priority-medium text-on-priority-medium px-2.5 py-0.5 font-label text-label-sm">Demo mode (logged only)</span>
+  {% endif %}
+</section>
+
+<!-- Signal categories -->
+<section id="categories" aria-label="Signal categories" class="bg-light-surface border border-light-outline rounded overflow-hidden flex flex-col">
+  <header class="px-gutter-lg py-gutter-md border-b border-light-outline flex flex-wrap items-center justify-between gap-gutter-md">
+    <div class="flex flex-col">
+      <h2 class="font-title text-title-md text-light-on-surface">Signal categories</h2>
+      <span class="font-body text-body-sm text-light-on-surface-muted">Claude uses active categories and can suggest new ones. Only people approve, rename or archive them.</span>
+    </div>
+    <form class="flex flex-wrap items-center gap-2" hx-post="/app/x/categories">
+      <input name="name" required placeholder="New category" aria-label="New category name" class="{{ input_class() }} w-40">
+      <select name="applies_to" aria-label="Applies to" class="{{ input_class() }} pr-8">
+        <option value="opportunity">Opportunities</option><option value="risk">Risks</option><option value="both">Both</option>
+      </select>
+      <button type="submit" class="{{ button_secondary() }}">Add</button>
+    </form>
+  </header>
+  <ul class="divide-y divide-light-outline">
+    {% for cat in categories %}
+    <li class="px-gutter-lg py-3 flex flex-wrap items-center justify-between gap-gutter-md {{ 'bg-accent-soft/50' if cat.status == 'suggested' }}">
+      <form class="flex items-center gap-2" hx-post="/app/x/categories/{{ cat.id }}/rename">
+        <input name="name" value="{{ cat.name }}" aria-label="Category name" class="{{ input_class() }} w-44 {{ 'text-light-on-surface-muted line-through' if cat.status == 'archived' }}">
+        <button type="submit" class="font-label text-label-sm text-link hover:underline">Rename</button>
+      </form>
+      <div class="flex items-center gap-2.5">
+        {{ chip(cat.applies_to) }}
+        <span class="font-mono text-mono-xs uppercase {{ 'text-accent' if cat.status == 'suggested' else 'text-light-on-surface-muted' }}">{{ cat.status }}{% if cat.status == 'suggested' %} by Claude{% endif %}</span>
+        {% if cat.status == "suggested" %}
+          <button type="button" class="{{ button_secondary() }}" hx-post="/app/x/categories/{{ cat.id }}/approve">Approve</button>
+          <button type="button" class="{{ button_secondary() }}" hx-post="/app/x/categories/{{ cat.id }}/reject" hx-confirm="Reject “{{ cat.name }}”? Signals logged under it keep the label, but Claude can no longer use it.">Reject</button>
+        {% elif cat.status == "active" %}
+          <button type="button" class="{{ button_secondary() }}" hx-post="/app/x/categories/{{ cat.id }}/archive" hx-confirm="Archive “{{ cat.name }}”? Claude will stop using it.">Archive</button>
+        {% else %}
+          <button type="button" class="{{ button_secondary() }}" hx-post="/app/x/categories/{{ cat.id }}/approve">Restore</button>
+        {% endif %}
+      </div>
+    </li>
+    {% endfor %}
+  </ul>
+</section>
+
+<!-- Customer portal logins -->
+<section aria-label="Customer portal logins" class="bg-light-surface border border-light-outline rounded overflow-hidden flex flex-col">
+  <header class="px-gutter-lg py-gutter-md border-b border-light-outline flex items-center justify-between gap-gutter-md">
+    <h2 class="font-title text-title-md text-light-on-surface">Customer portal logins</h2>
+    {% if user.role == "admin" %}
+    <button type="button" class="{{ button_primary() }}" onclick="document.getElementById('login-form').classList.toggle('hidden')">Create login</button>
+    {% endif %}
+  </header>
+  {% if user.role == "admin" %}
+  <form id="login-form" class="hidden px-gutter-lg py-gutter-md border-b border-light-outline bg-light-surface-subtle flex flex-wrap items-end gap-2" hx-post="/app/x/customer-logins">
+    <label class="flex flex-col gap-1"><span class="font-label text-label-sm text-light-on-surface-muted">Account</span>
+      <select name="account_id" class="{{ input_class() }} pr-8">{% for a in accounts %}<option value="{{ a.id }}">{{ a.name }}</option>{% endfor %}</select></label>
+    <label class="flex flex-col gap-1"><span class="font-label text-label-sm text-light-on-surface-muted">Contact email</span>
+      <input name="email" type="email" required class="{{ input_class() }}"></label>
+    <label class="flex flex-col gap-1"><span class="font-label text-label-sm text-light-on-surface-muted">Name</span>
+      <input name="name" class="{{ input_class() }}"></label>
+    <label class="flex flex-col gap-1"><span class="font-label text-label-sm text-light-on-surface-muted">Password (8+ characters)</span>
+      <input name="password" type="text" required minlength="8" class="{{ input_class() }}"></label>
+    <button type="submit" class="{{ button_secondary() }}">Create</button>
+  </form>
+  {% endif %}
+  {% if customers %}
+  <table class="w-full text-left border-collapse">
+    <thead>
+      <tr class="border-b border-light-outline bg-light-surface-subtle">
+        <th scope="col" class="px-gutter-lg py-3 font-eyebrow text-eyebrow uppercase text-light-on-surface-muted">Account</th>
+        <th scope="col" class="px-gutter-md py-3 font-eyebrow text-eyebrow uppercase text-light-on-surface-muted">Contact email</th>
+      </tr>
+    </thead>
+    <tbody class="divide-y divide-light-outline">
+      {% for c in customers %}
+      <tr><td class="px-gutter-lg py-gutter-md font-label text-label-md">{{ account_names.get(c.account_id, "") }}</td>
+          <td class="px-gutter-md py-gutter-md font-mono text-mono-sm text-light-on-surface-muted">{{ c.email }}</td></tr>
+      {% endfor %}
+    </tbody>
+  </table>
+  {% else %}
+  <div class="p-gutter-lg">{{ empty_state("No customer logins yet.") }}</div>
+  {% endif %}
+</section>
+
+<!-- Team -->
+<section aria-label="Team members" class="bg-light-surface border border-light-outline rounded overflow-hidden flex flex-col">
+  <header class="px-gutter-lg py-gutter-md border-b border-light-outline"><h2 class="font-title text-title-md text-light-on-surface">Team</h2></header>
+  <ul class="divide-y divide-light-outline">
+    {% for m in team %}
+    <li class="px-gutter-lg py-3 flex items-center justify-between gap-gutter-md">
+      <div class="flex flex-col"><span class="font-label text-label-md">{{ m.name }}</span><span class="font-body text-body-sm text-light-on-surface-muted">{{ m.email }}</span></div>
+      {{ chip(m.role|capitalize) }}
+    </li>
+    {% endfor %}
+  </ul>
+</section>
+
+{% if user.role == "admin" %}
+<!-- Demo data -->
+<section aria-label="Demo data" class="bg-light-surface border border-light-outline rounded p-gutter-lg flex flex-wrap items-center justify-between gap-gutter-md">
+  <div class="flex flex-col">
+    <h2 class="font-title text-title-md text-light-on-surface">Demo data</h2>
+    <span class="font-body text-body-sm text-light-on-surface-muted">Put the Northwind Spend demo back to its starting state. Everything Claude or the team added is removed, and you will be logged out.</span>
+  </div>
+  <button type="button" class="{{ button_secondary() }}" hx-post="/app/x/reset-demo"
+    hx-confirm="Reset all demo data? Everything Claude or the team added will be deleted.">Reset demo data</button>
+</section>
+{% endif %}
+{% endblock %}

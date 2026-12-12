@@ -1,0 +1,119 @@
+{% extends "team/shell.html" %}
+{% from "components/ui.html" import page_header, metric_card, chip, status_pill, tag_badge, empty_state %}
+{% block content %}
+{{ page_header("SIGNALDESK · ACCOUNTS · " ~ (account.segment or "ACCOUNT")|upper, account.name, account.domain) }}
+
+<section aria-label="Annual recurring revenue" class="flex flex-wrap items-center gap-gutter-md">
+  <span class="font-eyebrow text-eyebrow uppercase text-light-on-surface-muted">ARR</span>
+  <span id="arr-value" class="font-metric text-headline-sm tabular-nums">{{ account.arr|money(workspace.currency) }}</span>
+  {% if user.role == "admin" %}
+  <form class="flex items-center gap-2" hx-post="/app/x/accounts/{{ account.id }}/arr">
+    <label class="sr-only" for="arr-input">ARR in {{ workspace.currency }}</label>
+    <input id="arr-input" name="arr" type="number" min="0" step="1" value="{{ account.arr if account.arr is not none else '' }}"
+      placeholder="e.g. 1800000" class="rounded border border-light-outline bg-light-surface px-3 py-1.5 font-mono text-mono-sm w-40 focus:border-accent focus:ring-0">
+    <span class="font-body text-body-sm text-light-on-surface-muted">{{ workspace.currency }} per year</span>
+    <button type="submit" class="inline-flex items-center rounded border border-light-outline bg-light-surface px-3 py-1.5 font-label text-label-sm hover:bg-light-surface-subtle">Save ARR</button>
+  </form>
+  {% endif %}
+</section>
+
+<section aria-label="Account numbers" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-gutter-md items-stretch">
+  {{ metric_card("OPEN REQUESTS", row.open_requests, "this account asked for") }}
+  {{ metric_card("OPPORTUNITIES", row.opportunities, "not dismissed") }}
+  {{ metric_card("RISKS", row.risks, "not dismissed") }}
+  {{ metric_card("OPEN TASKS", open_tasks, "in the Action Centre") }}
+</section>
+
+<!-- People: the dark fact table -->
+<section id="people" aria-label="People" class="flex flex-col gap-gutter-md">
+  <h2 class="font-headline text-headline-sm text-light-on-surface">People</h2>
+  {% for person, facts in people %}
+  <article class="rounded bg-dark text-on-dark overflow-hidden">
+    <header class="px-gutter-lg py-gutter-md flex flex-wrap items-center justify-between gap-gutter-sm border-b border-white/10">
+      <div class="flex flex-col">
+        <span class="font-title text-title-md">{{ person.name }}</span>
+        <span class="font-body text-body-sm text-on-dark/60">{{ person.title or "Role unknown" }}</span>
+      </div>
+      <span class="font-eyebrow text-eyebrow uppercase text-accent">{{ person.deal_role }}</span>
+    </header>
+    {% if facts %}
+    <div class="overflow-x-auto">
+      <table class="w-full text-left border-collapse">
+        <thead>
+          <tr class="border-b border-white/10">
+            {% for h in ["Fact", "Detail", "Tag", "Source"] %}<th scope="col" class="px-gutter-lg py-2.5 font-eyebrow text-eyebrow uppercase text-on-dark/50">{{ h }}</th>{% endfor %}
+          </tr>
+        </thead>
+        <tbody class="divide-y divide-white/10">
+          {% for f in facts %}
+          <tr>
+            <td class="px-gutter-lg py-3 font-label text-label-md align-top">{{ f.fact }}</td>
+            <td class="px-gutter-lg py-3 font-body text-body-sm text-on-dark/80 align-top">{{ f.detail or "" }}</td>
+            <td class="px-gutter-lg py-3 align-top">
+              <span class="tag-badge inline-flex items-center justify-center w-6 h-6 rounded-full border font-mono text-mono-xs {{ 'border-white/30 text-on-dark' if f.tag == 'V' else 'border-accent text-accent' }}">{{ f.tag }}</span>
+            </td>
+            <td class="px-gutter-lg py-3 font-body text-body-sm text-on-dark/60 italic align-top">
+              {% if f.source_id %}<a href="#source-{{ f.source_id }}" class="hover:underline">{{ f.source_label }}</a>{% else %}{{ f.source_label or "" }}{% endif %}
+            </td>
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+    {% else %}
+    <p class="px-gutter-lg py-gutter-md font-body text-body-sm text-on-dark/60">No facts yet.</p>
+    {% endif %}
+  </article>
+  {% else %}
+  {{ empty_state("No people yet. In Claude, share a transcript and say: Log the signals and people facts from this in SignalDesk.") }}
+  {% endfor %}
+</section>
+
+<!-- This account's signals -->
+<section aria-label="Signals" class="flex flex-col gap-3">
+  <h2 class="font-headline text-headline-sm text-light-on-surface">Signals</h2>
+  {% for c in cards %}
+    {% include "team/partials/signal_card.html" %}
+  {% else %}
+    {{ empty_state("No opportunities or risks for this account yet.") }}
+  {% endfor %}
+  <form id="bulk-form" class="hidden"></form>
+</section>
+
+<!-- Evidence: requests this account backs, with its quotes -->
+<section aria-label="Evidence" class="flex flex-col gap-3">
+  <h2 class="font-headline text-headline-sm text-light-on-surface">Requests and evidence</h2>
+  {% for item in evidence %}
+  <article class="border border-light-outline rounded p-gutter-md flex flex-col gap-2 bg-gradient-to-br from-[#FAF5FF] to-[#FFF7F5]">
+    <div class="flex flex-wrap items-center justify-between gap-2">
+      <a href="/app/requests/{{ item.request.id }}" class="font-label text-label-md text-light-on-surface hover:text-link hover:underline">{{ item.request.title }}</a>
+      {{ status_pill(item.request.status) }}
+    </div>
+    {% for sig, src in item.quotes %}
+    <p class="font-body text-body-sm italic">“{{ sig.quote }}” <span class="not-italic text-light-on-surface-muted">· {{ src.kind }} · {{ src.occurred_at|date }}</span></p>
+    {% endfor %}
+  </article>
+  {% else %}
+  {{ empty_state("This account has not asked for a feature yet.") }}
+  {% endfor %}
+</section>
+
+<!-- Sources -->
+<section aria-label="Sources" class="flex flex-col gap-3">
+  <h2 class="font-headline text-headline-sm text-light-on-surface">Sources</h2>
+  {% if sources %}
+  <ul class="bg-light-surface border border-light-outline rounded divide-y divide-light-outline">
+    {% for src in sources %}
+    <li id="source-{{ src.id }}" class="px-gutter-lg py-3 flex flex-wrap items-center justify-between gap-2 target:bg-accent-soft">
+      <a href="/app/sources/{{ src.id }}" class="flex items-center gap-2 hover:underline">{{ chip(src.kind) }}<span class="font-body text-body-sm">{{ src.title }}</span></a>
+      <span class="font-body text-body-sm text-light-on-surface-muted tabular-nums">
+        {{ src.occurred_at|date }}{% if src.url %} · <a href="{{ src.url }}" target="_blank" rel="noopener" class="text-link hover:underline">Open</a>{% endif %}
+      </span>
+    </li>
+    {% endfor %}
+  </ul>
+  {% else %}
+  {{ empty_state("No sources logged for this account yet.") }}
+  {% endif %}
+</section>
+{% endblock %}

@@ -1,0 +1,17 @@
+{% extends "team/shell.html" %}
+{% from "components/ui.html" import page_header, activity_line, empty_state %}
+{% block content %}
+{{ page_header("SIGNALDESK · ACTIVITY", "Everything Claude wrote", "One line per write, newest first. Edits by your team are shown too.") }}
+{% if days %}
+  {% for day, lines in days %}
+  <section class="flex flex-col gap-gutter-sm">
+    <h2 class="font-eyebrow text-eyebrow uppercase text-light-on-surface-muted">{{ day }}</h2>
+    <ul class="bg-light-surface border border-light-outline rounded divide-y divide-light-outline">
+      {% for line in lines %}{{ activity_line(line) }}{% endfor %}
+    </ul>
+  </section>
+  {% endfor %}
+{% else %}
+{{ empty_state("Nothing yet. In Claude, paste a call note and say: Log the signals from this in SignalDesk.") }}
+{% endif %}
+{% endblock %}

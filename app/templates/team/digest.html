@@ -1,0 +1,42 @@
+{% extends "team/shell.html" %}
+{% from "components/ui.html" import page_header, metric_card, button_primary %}
+{% block content %}
+{{ page_header("SIGNALDESK · MONDAY DIGEST", "Your week in SignalDesk") }}
+
+<section aria-label="This week" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-gutter-md items-stretch">
+  {{ metric_card("NEW REQUESTS", d.new_requests|length, "in the last 7 days") }}
+  {{ metric_card("NEW RISKS", d.new_risks|length, "in the last 7 days") }}
+  {{ metric_card("ARR AT RISK", d.arr_at_risk|money(d.currency), "accounts with an open risk, each counted once") }}
+  {{ metric_card("CUSTOMERS WAITING", d.waiting|length, "no update in a while") }}
+</section>
+
+<section aria-label="Digest" class="grid grid-cols-1 lg:grid-cols-12 gap-gutter-lg items-start">
+  <article class="lg:col-span-8 bg-light-surface border border-light-outline rounded flex flex-col">
+    <header class="px-gutter-lg py-gutter-md border-b border-light-outline">
+      <h2 class="font-title text-title-md text-light-on-surface">Email preview</h2>
+    </header>
+    <pre class="p-gutter-lg whitespace-pre-wrap font-body text-body-sm text-light-on-surface">{{ d.text }}</pre>
+  </article>
+
+  <aside class="lg:col-span-4 bg-light-surface border border-light-outline rounded p-gutter-md flex flex-col gap-2.5">
+    <span class="font-eyebrow text-eyebrow uppercase text-light-on-surface-muted">WEEK OF {{ d.week.strftime("%d %b %Y")|upper }}</span>
+    <p class="font-body text-body-sm text-light-on-surface-muted">Goes out every Monday at 9:00 IST to every admin and member. {{ "Live (SMTP)" if mode == "smtp" else "Demo mode: emails are logged in the Outbox, not sent." }}</p>
+    <ul class="flex flex-col gap-1">
+      {% for p in people %}
+      <li class="font-mono text-mono-sm">{{ p.email }} <span class="text-light-on-surface-muted">· {{ "sent this week" if p.email in sent else "not sent yet" }}</span></li>
+      {% endfor %}
+    </ul>
+    {% set pending = people|rejectattr("email", "in", sent)|list %}
+    {% if user.role == "admin" %}
+      {% if pending %}
+      <button type="button" class="{{ button_primary() }}" hx-post="/app/x/digest/send"
+        hx-confirm="Send this week's digest to {{ pending|length }} {{ 'person' if pending|length == 1 else 'people' }}?">Send now</button>
+      {% else %}
+      <p class="font-body text-body-sm text-light-on-surface-muted">This week's digest has gone to everyone. <a href="/app/outbox" class="text-link hover:underline">Open the Outbox</a>.</p>
+      {% endif %}
+    {% else %}
+      <p class="font-body text-body-sm text-light-on-surface-muted">An admin can send it early.</p>
+    {% endif %}
+  </aside>
+</section>
+{% endblock %}

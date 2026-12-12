@@ -1,0 +1,27 @@
+{# One Action Centre task. Needs `t`, `team`, `accounts`, `signal_titles`. #}
+<li id="task-{{ t.id }}" class="px-gutter-lg py-gutter-md flex flex-wrap items-start justify-between gap-gutter-md {{ 'bg-light-surface-subtle' if t.status == 'done' }}">
+  <div class="flex items-start gap-3 min-w-0">
+    <input type="checkbox" aria-label="Done: {{ t.title }}" {{ "checked" if t.status == "done" }}
+      hx-post="/app/x/tasks/{{ t.id }}/done" hx-vals='{"done": "{{ 'false' if t.status == 'done' else 'true' }}"}'
+      hx-target="#task-{{ t.id }}" hx-swap="outerHTML"
+      class="mt-1 h-4 w-4 rounded-sm border-light-outline text-accent focus:ring-accent focus:ring-offset-0">
+    <div class="flex flex-col gap-1 min-w-0">
+      <span class="font-body text-body-md {{ 'line-through text-light-on-surface-muted' if t.status == 'done' }}">{{ t.title }}</span>
+      <span class="font-body text-body-sm text-light-on-surface-muted">
+        <a href="/app/accounts/{{ t.account_id }}" class="hover:underline">{{ accounts.get(t.account_id, "") }}</a>
+        {% if t.signal_id %} · from signal <a href="/app/accounts/{{ t.account_id }}#signal-{{ t.signal_id }}" class="text-link hover:underline">{{ signal_titles.get(t.signal_id, "#" ~ t.signal_id) }}</a>{% endif %}
+      </span>
+    </div>
+  </div>
+  <div class="flex items-center gap-gutter-md shrink-0">
+    <label class="flex items-center gap-1.5">
+      <span class="sr-only">Owner</span>
+      <select name="owner_user_id" hx-post="/app/x/tasks/{{ t.id }}/owner" hx-trigger="change" hx-target="#task-{{ t.id }}" hx-swap="outerHTML"
+        class="rounded border border-light-outline bg-light-surface py-1 pl-2.5 pr-7 font-label text-label-sm focus:border-accent focus:ring-0">
+        <option value="">Unassigned</option>
+        {% for m in team %}<option value="{{ m.id }}" {{ "selected" if t.owner_user_id == m.id }}>{{ m.name }}</option>{% endfor %}
+      </select>
+    </label>
+    <span class="font-body text-body-sm tabular-nums w-24 text-right {{ 'text-light-on-surface-muted' if not t.due_date }}">{{ t.due_date|date if t.due_date else "No due date" }}</span>
+  </div>
+</li>

@@ -1,0 +1,39 @@
+{% extends "base.html" %}
+{% block title %}{{ workspace_name or "SignalDesk" }} · Customer portal — Log in{% endblock %}
+{% block body %}
+<main class="min-h-screen bg-light-surface flex flex-col items-center justify-center px-gutter-lg py-section">
+  <div class="w-full max-w-md flex flex-col items-center gap-gutter-lg">
+    <header class="flex flex-col items-center gap-3 text-center">
+      <div class="w-10 h-10 rounded border border-light-outline bg-light-surface-subtle flex items-center justify-center" aria-hidden="true">
+        <span class="material-symbols-outlined text-headline-sm">north_east</span>
+      </div>
+      <span class="font-eyebrow text-eyebrow uppercase text-light-on-surface-muted">{{ (workspace_name ~ " · ") if workspace_name }}CUSTOMER PORTAL</span>
+      <h1 class="font-headline text-headline-lg text-light-on-surface text-balance">See what happened to your requests</h1>
+    </header>
+
+    <section aria-label="Customer portal sign in" class="w-full bg-light-surface border border-light-outline rounded p-gutter-xl flex flex-col gap-gutter-md">
+      {% if error %}<p role="alert" class="rounded border border-accent/40 bg-accent-soft px-3 py-2 font-body text-body-sm">{{ error }}</p>{% endif %}
+      <form method="post" action="/portal/login" class="flex flex-col gap-gutter-md">
+        <div class="flex flex-col gap-1.5">
+          <label for="portal-email" class="font-label text-label-md">Email</label>
+          <input id="portal-email" name="email" type="email" autocomplete="email" placeholder="you@company.com" required value="{{ email or '' }}"
+            class="w-full rounded border border-light-outline bg-light-surface px-3 py-2 font-body text-body-md placeholder:text-light-on-surface-muted focus:border-accent focus:outline-none focus:ring-0">
+        </div>
+        <div class="flex flex-col gap-1.5">
+          <label for="portal-password" class="font-label text-label-md">Password</label>
+          <div class="relative">
+            <input id="portal-password" name="password" type="password" autocomplete="current-password" placeholder="Enter your password" required
+              class="w-full rounded border border-light-outline bg-light-surface pl-3 pr-10 py-2 font-body text-body-md placeholder:text-light-on-surface-muted focus:border-accent focus:outline-none focus:ring-0">
+            <button type="button" aria-label="Show password" class="absolute right-2.5 top-1/2 -translate-y-1/2 text-light-on-surface-muted hover:text-light-on-surface"
+              onclick="var i=document.getElementById('portal-password'); var show=i.type==='password'; i.type=show?'text':'password'; this.setAttribute('aria-label', show?'Hide password':'Show password'); this.firstElementChild.textContent=show?'visibility_off':'visibility';">
+              <span class="material-symbols-outlined text-body-md" aria-hidden="true">visibility</span>
+            </button>
+          </div>
+        </div>
+        <button type="submit" class="w-full inline-flex items-center justify-center rounded px-gutter-md py-2.5 bg-accent text-ink-inverse font-label text-label-md hover:opacity-90">Log in</button>
+      </form>
+    </section>
+    <footer><p class="font-body text-body-sm text-light-on-surface-muted">Powered by SignalDesk</p></footer>
+  </div>
+</main>
+{% endblock %}

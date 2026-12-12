@@ -1,0 +1,29 @@
+{% extends "base.html" %}
+{% from "components/ui.html" import input_class, button_primary %}
+{% block title %}Log in · SignalDesk{% endblock %}
+{% block body %}
+<div class="min-h-screen flex items-center justify-center bg-light-surface-subtle px-gutter-md">
+  <main class="w-full max-w-sm bg-light-surface border border-light-outline rounded p-gutter-xl flex flex-col gap-gutter-lg">
+    <div class="flex flex-col gap-gutter-xs">
+      <span class="font-eyebrow text-eyebrow uppercase text-light-on-surface-muted">SIGNALDESK · TEAM</span>
+      <h1 class="font-headline text-headline-lg text-light-on-surface">Log in to your workspace</h1>
+    </div>
+
+    {% if notice %}<p class="rounded border border-light-outline bg-light-surface-subtle px-3 py-2 font-body text-body-sm text-light-on-surface">{{ notice }}</p>{% endif %}
+    {% if error %}<p role="alert" class="rounded border border-accent/40 bg-accent-soft px-3 py-2 font-body text-body-sm text-light-on-surface">{{ error }}</p>{% endif %}
+
+    <form method="post" action="/app/login" class="flex flex-col gap-gutter-md">
+      <label class="flex flex-col gap-1.5">
+        <span class="font-label text-label-sm text-light-on-surface-muted">Email</span>
+        <input name="email" type="email" autocomplete="email" required value="{{ email or '' }}" class="{{ input_class() }}">
+      </label>
+      <label class="flex flex-col gap-1.5">
+        <span class="font-label text-label-sm text-light-on-surface-muted">Password</span>
+        <input name="password" type="password" autocomplete="current-password" required class="{{ input_class() }}">
+      </label>
+      <button type="submit" class="{{ button_primary() }} w-full">Log in</button>
+    </form>
+    <p class="font-body text-body-sm text-light-on-surface-muted">Customer? Sign in at <a href="/portal/login" class="text-link hover:underline">the customer portal</a>.</p>
+  </main>
+</div>
+{% endblock %}

@@ -1,0 +1,36 @@
+{% extends "team/shell.html" %}
+{% from "components/ui.html" import page_header, empty_state %}
+{% block content %}
+{{ page_header("SIGNALDESK · ACCOUNTS", "Your accounts") }}
+{% if rows %}
+<div class="bg-light-surface border border-light-outline rounded overflow-x-auto">
+  <table class="w-full text-left border-collapse">
+    <thead>
+      <tr class="border-b border-light-outline bg-light-surface-subtle">
+        <th scope="col" class="px-gutter-lg py-3 font-eyebrow text-eyebrow uppercase text-light-on-surface-muted">Account</th>
+        <th scope="col" class="px-gutter-md py-3 font-eyebrow text-eyebrow uppercase text-light-on-surface-muted text-right">Open requests</th>
+        <th scope="col" class="px-gutter-md py-3 font-eyebrow text-eyebrow uppercase text-light-on-surface-muted text-right">Opportunities</th>
+        <th scope="col" class="px-gutter-md py-3 font-eyebrow text-eyebrow uppercase text-light-on-surface-muted text-right">Risks</th>
+        <th scope="col" class="px-gutter-lg py-3 font-eyebrow text-eyebrow uppercase text-light-on-surface-muted text-right">Last signal</th>
+      </tr>
+    </thead>
+    <tbody class="divide-y divide-light-outline">
+      {% for row in rows %}{% set a = row.account %}
+      <tr class="transition-colors duration-state-change ease-state-change hover:bg-light-surface-subtle">
+        <td class="px-gutter-lg py-gutter-md">
+          <a href="/app/accounts/{{ a.id }}" class="font-label text-label-md text-light-on-surface hover:text-link hover:underline">{{ a.name }}</a>
+          <div class="font-body text-body-sm text-light-on-surface-muted">{{ a.segment or "" }}{% if a.segment and a.domain %} · {% endif %}{{ a.domain or "" }}</div>
+        </td>
+        <td class="px-gutter-md py-gutter-md text-right tabular-nums">{{ row.open_requests }}</td>
+        <td class="px-gutter-md py-gutter-md text-right tabular-nums">{{ row.opportunities }}</td>
+        <td class="px-gutter-md py-gutter-md text-right tabular-nums">{{ row.risks }}</td>
+        <td class="px-gutter-lg py-gutter-md text-right whitespace-nowrap font-body text-body-sm text-light-on-surface-muted tabular-nums">{{ row.last_signal_at|date or "—" }}</td>
+      </tr>
+      {% endfor %}
+    </tbody>
+  </table>
+</div>
+{% else %}
+{{ empty_state("No accounts yet. In Claude, paste a call note and say: Log the signals from this in SignalDesk.") }}
+{% endif %}
+{% endblock %}

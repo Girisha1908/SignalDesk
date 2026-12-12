@@ -1,0 +1,40 @@
+{#- "Try it in Claude": four prompts to paste into Claude, each with a copy
+    button, and the sample files. Admins only; dismissing hides it until the
+    demo data is reset (see services/users.try_panel_dismissed). -#}
+{% from "components/ui.html" import button_secondary %}
+{% set prompts = [
+  "Paste samples/call_note.txt and say: Log the signals from this in SignalDesk.",
+  "Process my SignalDesk inbox.",
+  "Which enterprise accounts mentioned API latency or stalled onboarding in the last 30 days? Show the quotes.",
+  "Which customers are waiting on us for an update?",
+] %}
+<section id="try-claude" aria-label="Try it in Claude" class="bg-light-surface border border-accent/40 rounded flex flex-col">
+  <header class="px-gutter-lg py-gutter-md border-b border-light-outline flex items-center justify-between gap-gutter-md">
+    <div class="flex flex-col gap-gutter-xs">
+      <span class="font-eyebrow text-eyebrow uppercase text-accent">GET STARTED</span>
+      <h2 class="font-title text-title-md text-light-on-surface">Try it in Claude</h2>
+    </div>
+    <button type="button" class="{{ button_secondary() }}" hx-post="/app/x/try-claude/dismiss" hx-target="#try-claude" hx-swap="outerHTML"
+      aria-label="Dismiss Try it in Claude">
+      <span class="material-symbols-outlined text-body-sm" aria-hidden="true">close</span><span>Dismiss</span>
+    </button>
+  </header>
+  <ol class="divide-y divide-light-outline">
+    {% for p in prompts %}
+    <li class="px-gutter-lg py-gutter-md flex items-center justify-between gap-gutter-md">
+      <span class="flex items-baseline gap-gutter-sm min-w-0">
+        <span class="font-mono text-mono-sm text-light-on-surface-muted tabular-nums">{{ loop.index }}</span>
+        <code id="try-prompt-{{ loop.index }}" class="font-body text-body-md text-light-on-surface">{{ p }}</code>
+      </span>
+      <button type="button" class="{{ button_secondary() }} shrink-0"
+        onclick="navigator.clipboard.writeText(document.getElementById('try-prompt-{{ loop.index }}').textContent); this.lastElementChild.textContent='Copied'">
+        <span class="material-symbols-outlined text-body-sm" aria-hidden="true">content_copy</span><span>Copy</span>
+      </button>
+    </li>
+    {% endfor %}
+  </ol>
+  <footer class="px-gutter-lg py-gutter-md border-t border-light-outline flex flex-wrap items-center gap-gutter-md">
+    <a href="/samples.zip" download class="font-label text-label-sm text-link hover:underline">Download sample files</a>
+    <span class="font-body text-body-sm text-light-on-surface-muted">call_note.txt, transcript.txt and email.txt. Connect Claude in <a href="/app/settings" class="text-link hover:underline">Settings</a> first.</span>
+  </footer>
+</section>

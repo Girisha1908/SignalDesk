@@ -1,0 +1,16 @@
+{% extends "team/shell.html" %}
+{% from "components/ui.html" import page_header %}
+{% block content %}
+{{ page_header("SIGNALDESK · OUTBOX · " ~ email.kind|upper, email.subject) }}
+<article class="bg-light-surface border border-light-outline rounded p-gutter-lg flex flex-col gap-gutter-md max-w-2xl">
+  <dl class="grid grid-cols-[auto,1fr] gap-x-gutter-md gap-y-1 font-body text-body-sm">
+    <dt class="text-light-on-surface-muted">To</dt><dd class="font-mono text-mono-sm">{{ email.to_email }}</dd>
+    <dt class="text-light-on-surface-muted">Subject</dt><dd>{{ email.subject }}</dd>
+    {% if req %}<dt class="text-light-on-surface-muted">Request</dt><dd><a href="/app/requests/{{ req.id }}" class="text-link hover:underline">{{ req.title }}</a></dd>{% else %}<dt class="text-light-on-surface-muted">Request</dt><dd><a href="/app/digest" class="text-link hover:underline">Monday digest</a></dd>{% endif %}
+    <dt class="text-light-on-surface-muted">Status</dt><dd>{{ email.status|capitalize }}{% if email.sent_at %} · {{ email.sent_at|date }} {{ email.sent_at|time }}{% endif %}</dd>
+    {% if email.error %}<dt class="text-light-on-surface-muted">Error</dt><dd class="text-red-700">{{ email.error }}</dd>{% endif %}
+  </dl>
+  <pre class="whitespace-pre-wrap border-t border-light-outline pt-gutter-md font-body text-body-md">{{ email.body_text }}</pre>
+</article>
+<a href="/app/outbox" class="font-label text-label-sm text-link hover:underline">← Back to Outbox</a>
+{% endblock %}

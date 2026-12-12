@@ -1,0 +1,381 @@
+{% extends "base.html" %}
+{% block title %}SignalDesk · Every customer request, with the customer's own words{% endblock %}
+
+{% block head %}
+{#- Italic Source Serif for the one orange word in each headline. -#}
+<link href="https://fonts.googleapis.com/css2?family=Source+Serif+4:ital,opsz,wght@1,8..60,400;1,8..60,500&display=swap" rel="stylesheet">
+<style>
+  /* Landing page only. Tokens: ink #0C0A09, muted #57534E, hairline #E7E5E4,
+     orange #EA580C (the one accent), link blue #2563EB, peach #FED7AA. */
+  .sd-accent { font-family: "Source Serif 4", serif; font-style: italic; font-weight: 400; color: #EA580C; letter-spacing: 0; }
+  .sd-frame { border-left: 1px solid #E7E5E4; border-right: 1px solid #E7E5E4; }
+  .sd-cross { position: relative; }
+  .sd-cross::before, .sd-cross::after { content: "+"; position: absolute; top: -0.72em; color: #EA580C; font: 400 16px/1 Inter, sans-serif; }
+  .sd-cross::before { left: -0.3em; }
+  @media (max-width: 639px) { .sd-cross::before, .sd-cross::after { display: none; } }
+  .sd-cross::after { right: -0.3em; }
+  .sd-hatch { background-image: repeating-linear-gradient(135deg, rgba(12,10,9,0.035) 0 1px, transparent 1px 11px); }
+  .sd-hero-glow { background:
+      radial-gradient(60% 70% at 10% 0%, #DBEAFE 0%, transparent 70%),
+      radial-gradient(50% 60% at 95% 100%, #FED7AA 0%, transparent 70%), #FFFFFF; }
+  .sd-dots { background-image: radial-gradient(#EA580C 1.2px, transparent 1.3px); background-size: 9px 9px;
+      -webkit-mask-image: linear-gradient(to bottom, transparent, #000 45%, #000 70%, transparent);
+              mask-image: linear-gradient(to bottom, transparent, #000 45%, #000 70%, transparent); }
+  .sd-wordmark { background: linear-gradient(90deg, #E7D3C0 0%, #F4A26B 45%, #EA580C 100%); -webkit-background-clip: text; background-clip: text; color: transparent; }
+  .sd-caret { display: inline-block; width: 2px; height: 1.1em; background: #EA580C; vertical-align: -0.15em; margin-left: 2px; animation: sd-blink 1s steps(1) infinite; }
+  @keyframes sd-blink { 50% { opacity: 0; } }
+  @media (prefers-reduced-motion: reduce) { .sd-caret { animation: none; } }
+  .sd-tab[aria-selected="true"] { background: #F5F5F4; }
+  .sd-tab[aria-selected="true"] .sd-tab-text { display: block; }
+  details[open] .sd-plus { transform: rotate(45deg); }
+</style>
+{% endblock %}
+
+{% block body %}
+{#- Public website. Layout after saralhire.ai's structure, with SignalDesk's own
+    content. The only numbers are real demo numbers. No customer logos or
+    testimonials (CLAUDE.md), and nothing secret: no connector URL, key, token
+    or password (tests/test_site.py). Icons are inline SVG with aria-hidden. -#}
+
+<!-- Nav -->
+<header class="sticky top-0 z-30 bg-white/90 backdrop-blur border-b border-light-outline">
+  <div class="max-w-[1200px] mx-auto px-5 sm:px-8 h-16 flex items-center justify-between gap-4">
+    <a href="/" class="flex items-center gap-2.5" aria-label="SignalDesk home">
+      <svg aria-hidden="true" viewBox="0 0 28 28" class="w-7 h-7"><circle cx="14" cy="14" r="14" fill="#0C0A09"/><path d="M8 17.5c2.2-4.6 4.5-6.9 6.8-6.9 2.1 0 2.9 1.6 5.2 1.6" stroke="#EA580C" stroke-width="2.2" fill="none" stroke-linecap="round"/><circle cx="8" cy="17.5" r="1.8" fill="#fff"/></svg>
+      <span class="font-title text-[20px] font-semibold tracking-tight">SignalDesk</span>
+    </a>
+    <nav aria-label="Site" class="hidden md:flex items-center gap-7 font-label text-[15px] text-light-on-surface">
+      <a href="#how" class="hover:text-accent">How it works</a>
+      <a href="#who" class="hover:text-accent">Who it's for</a>
+      <a href="#faq" class="hover:text-accent">Questions</a>
+    </nav>
+    <div class="flex items-center gap-3">
+      <a href="/app/login" class="hidden sm:inline font-label text-[15px] hover:text-accent">Log in</a>
+      <a href="#get-started" class="inline-flex items-center rounded-full px-4 py-2 bg-accent text-white font-label text-[15px] font-semibold hover:opacity-90">Try the demo</a>
+    </div>
+  </div>
+</header>
+
+<main class="max-w-[1200px] mx-auto sd-frame">
+
+<!-- 1. Hero -->
+<section aria-labelledby="hero-title" class="pt-16 sm:pt-24 text-center px-5">
+  <span class="inline-flex items-center gap-1.5 border border-accent/40 px-3 py-1.5 font-label text-[13px] font-medium">For <span class="text-accent">customer success teams</span></span>
+  <h1 id="hero-title" class="mt-7 font-title font-semibold tracking-[-0.03em] text-[38px] leading-[1.1] sm:text-[60px] sm:leading-[1.08]">
+    Your customers told you what to build.<br>
+    <span class="text-[#57534E]">SignalDesk keeps <span class="sd-accent">every word.</span></span>
+  </h1>
+  <p class="mt-6 mx-auto max-w-xl font-body text-[16px] leading-7 text-[#44403C]">Hand Claude a call note, transcript or email. Each request lands on one board with the customer's exact quote and the revenue behind it.</p>
+
+  <div class="mt-14 sm:mt-16 -mx-5 border-t border-light-outline sd-hero-glow px-5 py-20 sm:py-28 flex flex-col items-center gap-9">
+    <p class="font-title font-semibold tracking-[-0.03em] text-[34px] leading-tight sm:text-[64px]">Just tell Claude what happened.</p>
+    <div class="w-full max-w-[56rem] rounded-full bg-white border border-light-outline shadow-[0_18px_50px_-24px_rgba(37,99,235,0.35)] pl-3 pr-2 py-2 flex items-center gap-3 text-left">
+      <svg aria-hidden="true" viewBox="0 0 28 28" class="w-9 h-9 shrink-0"><circle cx="14" cy="14" r="14" fill="#F5F5F4"/><path d="M8 17.5c2.2-4.6 4.5-6.9 6.8-6.9 2.1 0 2.9 1.6 5.2 1.6" stroke="#EA580C" stroke-width="2.2" fill="none" stroke-linecap="round"/></svg>
+      <span class="flex-1 min-w-0 font-body text-[15px] sm:text-[20px] text-light-on-surface truncate"><span id="typed" data-prompts='["Log the signals from this call in SignalDesk.", "Process my SignalDesk inbox.", "Which customers are waiting on us for an update?"]'>Log the signals from this call in SignalDesk.</span><span class="sd-caret" aria-hidden="true"></span></span>
+      <span class="shrink-0 w-10 h-10 sm:w-12 sm:h-12 rounded-full bg-link inline-flex items-center justify-center" aria-hidden="true">
+        <svg viewBox="0 0 20 20" class="w-5 h-5"><path d="M4 10h11M11 5l5 5-5 5" stroke="#fff" stroke-width="2" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg>
+      </span>
+    </div>
+    <div class="flex flex-wrap justify-center gap-3">
+      <span class="rounded-full bg-link text-white px-5 py-2.5 font-label text-[16px] sm:text-[19px] font-medium">The customer's exact words</span>
+      <span class="rounded-full border border-light-outline bg-white/70 px-5 py-2.5 font-label text-[16px] sm:text-[19px] text-[#A8A29E] line-through decoration-accent decoration-2">Someone's summary</span>
+    </div>
+  </div>
+</section>
+
+<!-- 2. Problem -->
+<section aria-labelledby="problem-title" class="sd-cross border-t border-light-outline px-5 sm:px-16 py-20 sm:py-24">
+  <p class="font-eyebrow text-[13px] tracking-[0.12em] uppercase text-[#57534E]">Where requests go missing</p>
+  <h2 id="problem-title" class="mt-4 font-title font-semibold tracking-[-0.03em] text-[32px] leading-[1.12] sm:text-[48px] max-w-xl">Customers ask. Then the request <span class="sd-accent">disappears.</span></h2>
+  <div class="mt-12 grid md:grid-cols-3 gap-6">
+    {% for n, kicker, title, text in [
+      ("01", "Heard once", "One person heard it.", "The request lives in a CSM's call notes and is forgotten by Friday."),
+      ("02", "Never added up", "Nobody counts it.", "Twelve accounts ask in twelve different words, so it never looks urgent."),
+      ("03", "No reply", "The customer hears nothing.", "They ask again on the renewal call, and this time they're annoyed."),
+    ] %}
+    <article class="border border-light-outline bg-white p-6 flex flex-col gap-3">
+      <div class="h-40 flex items-center justify-center" aria-hidden="true">
+        {% if n == "01" %}
+        <svg viewBox="0 0 120 100" class="h-28"><rect x="28" y="10" width="64" height="80" rx="3" fill="#F5F5F4" stroke="#0C0A09" stroke-width="1.5"/>{% for y in [28, 40, 52, 64] %}<line x1="38" y1="{{ y }}" x2="{{ 82 if y != 64 else 62 }}" y2="{{ y }}" stroke="#A8A29E" stroke-width="2"/>{% endfor %}<circle cx="72" cy="64" r="4" fill="#EA580C"/></svg>
+        {% elif n == "02" %}
+        <svg viewBox="0 0 120 100" class="h-28">{% for x, y in [(20,22),(48,14),(88,20),(104,48),(84,80),(40,86),(14,60),(60,50)] %}<circle cx="{{ x }}" cy="{{ y }}" r="{{ 5 if loop.last else 3.5 }}" fill="{{ '#EA580C' if loop.last else '#0C0A09' }}"/>{% endfor %}<circle cx="60" cy="50" r="26" fill="none" stroke="#A8A29E" stroke-dasharray="3 4"/></svg>
+        {% else %}
+        <svg viewBox="0 0 120 100" class="h-28"><path d="M22 20h76a6 6 0 0 1 6 6v36a6 6 0 0 1-6 6H52l-16 14V68H22a6 6 0 0 1-6-6V26a6 6 0 0 1 6-6z" fill="#F5F5F4" stroke="#0C0A09" stroke-width="1.5" stroke-dasharray="5 4"/><circle cx="46" cy="44" r="3" fill="#A8A29E"/><circle cx="60" cy="44" r="3" fill="#A8A29E"/><circle cx="74" cy="44" r="3" fill="#EA580C"/></svg>
+        {% endif %}
+      </div>
+      <p class="font-label text-[14px] font-medium text-accent">{{ n }} · {{ kicker }}</p>
+      <h3 class="font-title text-[21px] font-semibold tracking-[-0.01em]">{{ title }}</h3>
+      <p class="font-body text-[15px] leading-6 text-[#44403C]">{{ text }}</p>
+    </article>
+    {% endfor %}
+  </div>
+</section>
+
+<!-- 3. Dark statement with real demo numbers -->
+<section aria-labelledby="counted-title" class="relative bg-dark text-white overflow-hidden px-5 py-24 sm:py-32 text-center">
+  <div class="sd-dots absolute inset-x-0 top-1/3 h-2/3 opacity-60" aria-hidden="true"></div>
+  <div class="relative flex flex-col items-center gap-6">
+    <h2 id="counted-title" class="font-title font-semibold tracking-[-0.03em] text-[38px] leading-[1.08] sm:text-[64px]">Customer feedback, <span class="sd-accent">counted.</span></h2>
+    <p class="max-w-2xl font-title text-[20px] leading-8 sm:text-[26px] sm:leading-9 text-white/75">Three demo customers asked for the same Excel report in different words. SignalDesk made it one request.</p>
+    <dl class="mt-8 w-full max-w-3xl grid grid-cols-1 sm:grid-cols-3 border border-white/10 bg-white/[0.04] backdrop-blur divide-y sm:divide-y-0 sm:divide-x divide-white/10">
+      {% for value, label in [("3 → 1", "accounts, one request"), ("₹51L", "yearly revenue asking"), ("3 of 3", "quotes found word for word")] %}
+      <div class="py-6 px-4 flex flex-col gap-1">
+        <dt class="order-2 font-body text-[14px] text-white/55">{{ label }}</dt>
+        <dd class="order-1 font-title text-[32px] font-semibold tracking-[-0.02em]">{{ value }}</dd>
+      </div>
+      {% endfor %}
+    </dl>
+    <p class="font-body text-[13px] text-white/40">From the Northwind Spend demo workspace</p>
+  </div>
+</section>
+
+<!-- 4. Diagram: conversations in, ranked requests out -->
+<section aria-labelledby="flow-title" class="sd-cross border-t border-light-outline px-5 sm:px-12 py-20 sm:py-24">
+  <h2 id="flow-title" class="font-title font-semibold tracking-[-0.03em] text-[30px] leading-[1.12] sm:text-[44px] text-center max-w-2xl mx-auto">Conversations in. A <span class="sd-accent">ranked list</span> out.</h2>
+  <div class="mt-14 grid lg:grid-cols-[1fr_auto_1fr] gap-8 lg:gap-6 items-center">
+    <ul class="flex flex-col gap-3" aria-label="What Claude reads">
+      {% for kind, title in [("Call note", "Zippy Rides finance check-in"), ("Transcript", "Kestrel Health close review"), ("Email", "Lumen Jewels: store reports"), ("Inbox", "Forwarded emails, queued for later")] %}
+      <li class="border border-light-outline bg-white px-4 py-3 flex items-center gap-3 lg:mr-6">
+        <span class="w-9 h-9 shrink-0 rounded bg-[#F5F5F4] inline-flex items-center justify-center" aria-hidden="true">
+          <svg viewBox="0 0 20 20" class="w-4 h-4"><rect x="4" y="2.5" width="12" height="15" rx="1.5" fill="none" stroke="#0C0A09" stroke-width="1.4"/><line x1="7" y1="7" x2="13" y2="7" stroke="#0C0A09" stroke-width="1.4"/><line x1="7" y1="10.5" x2="13" y2="10.5" stroke="#0C0A09" stroke-width="1.4"/></svg>
+        </span>
+        <span class="flex flex-col"><span class="font-label text-[15px] font-medium">{{ kind }}</span><span class="font-body text-[13px] text-[#78716C]">{{ title }}</span></span>
+      </li>
+      {% endfor %}
+    </ul>
+
+    <div class="flex flex-col items-center gap-3 py-4">
+      <div class="relative w-40 h-40 rounded-full border border-accent/40 bg-white shadow-[0_0_0_14px_rgba(234,88,12,0.06),0_0_60px_10px_rgba(234,88,12,0.12)] flex items-center justify-center">
+        <span class="font-title text-[22px] font-semibold tracking-tight">SignalDesk</span>
+      </div>
+      <span class="font-label text-[15px] font-medium">Quotes checked, duplicates merged</span>
+      <span class="font-body text-[13px] text-[#A8A29E]">Claude reads. SignalDesk keeps the record.</span>
+    </div>
+
+    <div class="flex flex-col gap-3 lg:ml-6">
+      <p class="font-eyebrow text-[12px] tracking-[0.12em] uppercase text-[#78716C] text-center lg:text-left">Ranked by revenue</p>
+      {% for title, arr, n, status, quotes in [
+        ("Scheduled Excel export of expense reports", "₹51L", 3, "planned", "3 quotes verified"),
+        ("Auto-map GL codes on card spends", "₹33L", 2, "planned", "2 quotes verified"),
+        ("Slack alerts for declined cards", "₹12L", 1, "new", "1 quote verified"),
+      ] %}
+      <div class="border border-light-outline bg-white px-4 py-3 flex flex-col gap-2">
+        <div class="flex items-start justify-between gap-3">
+          <span class="font-label text-[15px] font-medium leading-snug">{{ title }}</span>
+          <span class="shrink-0 font-title text-[15px] font-semibold tabular-nums">{{ arr }}</span>
+        </div>
+        <div class="flex flex-wrap items-center gap-2">
+          <span class="rounded bg-priority-high text-on-priority-high px-2 py-0.5 font-label text-[12px]">✓ {{ quotes }}</span>
+          <span class="font-body text-[12px] text-[#78716C]">{{ n }} account{{ '' if n == 1 else 's' }}</span>
+          <span class="{{ status_class(status) }}">{{ status|capitalize }}</span>
+        </div>
+      </div>
+      {% endfor %}
+    </div>
+  </div>
+</section>
+
+<!-- 5. How it works: steps on the left, the matching screen on the right -->
+<section id="how" aria-labelledby="how-title" class="sd-cross sd-hatch border-t border-light-outline px-5 sm:px-16 py-20 sm:py-24 scroll-mt-16">
+  <div class="grid lg:grid-cols-[minmax(0,22rem)_1fr] gap-10 lg:gap-14 items-start">
+    <div>
+      <p class="font-eyebrow text-[13px] tracking-[0.12em] uppercase text-[#57534E]">How SignalDesk works</p>
+      <h2 id="how-title" class="mt-4 font-title font-semibold tracking-[-0.03em] text-[32px] leading-[1.12] sm:text-[44px]">From a call to a <span class="sd-accent">customer update.</span></h2>
+      <div class="mt-8 flex flex-col gap-1" role="tablist" aria-label="Steps">
+        {% for key, title, text in [
+          ("connect", "Connect Claude", "Add SignalDesk as a custom connector in Claude on the web, the desktop app or Claude Code."),
+          ("hand", "Hand it a conversation", "Paste a call note, upload a transcript or forward an email, and ask Claude to log it."),
+          ("check", "Check the evidence", "Every quote is matched against its source. Open one to see where the customer said it."),
+          ("tell", "Tell the customer", "When it ships, an admin confirms one email and the customer's portal shows Shipped."),
+        ] %}
+        <button type="button" role="tab" id="tab-{{ key }}" aria-controls="panel-{{ key }}" aria-selected="{{ 'true' if loop.first else 'false' }}"
+                class="sd-tab text-left rounded-md px-4 py-3.5 flex gap-3 hover:bg-[#F5F5F4]">
+          <span class="mt-0.5 w-6 h-6 shrink-0 rounded-full bg-dark text-white inline-flex items-center justify-center font-label text-[12px]">{{ loop.index }}</span>
+          <span class="flex flex-col gap-1">
+            <span class="font-title text-[18px] font-medium">{{ title }}</span>
+            <span class="sd-tab-text hidden font-body text-[14px] leading-6 text-[#57534E]">{{ text }}</span>
+          </span>
+        </button>
+        {% endfor %}
+      </div>
+    </div>
+
+    <div class="rounded-lg border border-light-outline bg-white shadow-[0_30px_60px_-40px_rgba(12,10,9,0.35)] overflow-hidden">
+      <div class="flex items-center gap-2 px-4 py-3 border-b border-light-outline bg-[#FAFAF9]" aria-hidden="true">
+        <span class="w-3 h-3 rounded-full bg-[#F87171]"></span><span class="w-3 h-3 rounded-full bg-[#FBBF24]"></span><span class="w-3 h-3 rounded-full bg-[#34D399]"></span>
+        <span id="window-path" class="ml-3 font-mono text-[12px] text-[#57534E]">claude.ai / settings / connectors</span>
+      </div>
+
+      <div id="panel-connect" role="tabpanel" aria-labelledby="tab-connect" data-path="claude.ai / settings / connectors" class="p-6 sm:p-10">
+        <p class="font-title text-[18px] font-semibold">Add custom connector</p>
+        <div class="mt-5 flex flex-col gap-4 max-w-lg">
+          <label class="flex flex-col gap-1.5"><span class="font-label text-[13px] text-[#57534E]">Name</span><span class="border border-light-outline rounded px-3 py-2.5 font-body text-[15px]">SignalDesk</span></label>
+          <label class="flex flex-col gap-1.5"><span class="font-label text-[13px] text-[#57534E]">Connector URL</span><span class="border border-light-outline rounded px-3 py-2.5 font-mono text-[13px] text-[#57534E]">From your setup instructions</span></label>
+          <div class="flex items-center gap-2 font-body text-[14px]"><span class="w-4 h-4 rounded-full border-[5px] border-link" aria-hidden="true"></span>No sign-in</div>
+          <span class="self-start rounded-full bg-accent text-white px-4 py-2 font-label text-[14px] font-semibold">Add</span>
+        </div>
+      </div>
+
+      <div id="panel-hand" role="tabpanel" aria-labelledby="tab-hand" data-path="claude.ai / new chat" class="hidden p-6 sm:p-10 flex-col gap-4">
+        <div class="self-end max-w-md rounded-2xl rounded-br-sm bg-[#F5F5F4] px-4 py-3 font-body text-[15px]">
+          <span class="block font-mono text-[12px] text-[#78716C] mb-1">call_note.txt</span>Log the signals from this in SignalDesk.
+        </div>
+        <div class="max-w-lg flex flex-col gap-2 font-body text-[15px] leading-6">
+          <p>I logged the call note from Zippy Rides.</p>
+          <ul class="flex flex-col gap-1.5 text-[14px]">
+            <li class="flex gap-2"><span class="text-on-priority-high" aria-hidden="true">✓</span>Quote found in the call note, word for word</li>
+            <li class="flex gap-2"><span class="text-on-priority-high" aria-hidden="true">✓</span>Added to an existing request: Scheduled Excel export (3 accounts, ₹51L)</li>
+            <li class="flex gap-2"><span class="text-on-priority-high" aria-hidden="true">✓</span>New opportunity: cards for two new city teams</li>
+          </ul>
+          <p class="text-[#57534E] text-[14px]">A person in your team decides what customers see.</p>
+        </div>
+      </div>
+
+      <div id="panel-check" role="tabpanel" aria-labelledby="tab-check" data-path="signaldesk / requests / scheduled-excel-export" class="hidden">
+        <img src="/static/img/request-detail.jpg" width="2720" height="1720" loading="lazy" class="w-full h-auto"
+             alt="SignalDesk request page: Scheduled Excel export of expense reports, status Planned, 3 accounts, ₹51L ARR asking, three quotes each marked Quote verified.">
+      </div>
+
+      <div id="panel-tell" role="tabpanel" aria-labelledby="tab-tell" data-path="signaldesk / outbox" class="hidden p-6 sm:p-10 grid sm:grid-cols-2 gap-5">
+        <div class="border border-light-outline rounded p-4 flex flex-col gap-2">
+          <span class="font-body text-[13px] text-[#78716C]">To ops@zippyrides.demo</span>
+          <span class="font-label text-[15px] font-semibold">It's live: Scheduled Excel export of expense reports</span>
+          <p class="font-body text-[14px] leading-6 text-[#44403C]">Hi Rohan Mehta, you asked for Scheduled Excel export of expense reports, and it's now live.</p>
+          <span class="self-start mt-1 rounded bg-link text-white px-3 py-1.5 font-label text-[13px]">Confirm and send</span>
+        </div>
+        <div class="border border-light-outline rounded p-4 flex flex-col gap-2">
+          <span class="font-body text-[13px] text-[#78716C]">Zippy Rides' portal</span>
+          <span class="font-label text-[15px] font-semibold">Scheduled Excel export of expense reports</span>
+          <span class="self-start {{ status_class('shipped') }}">Shipped</span>
+          <span class="font-body text-[13px] text-[#78716C]">You raised this on 11 Dec 2026</span>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- 6. Who it's for -->
+<section id="who" aria-labelledby="who-title" class="sd-cross border-t border-light-outline px-5 sm:px-16 py-20 sm:py-24 scroll-mt-16">
+  <p class="font-eyebrow text-[13px] tracking-[0.12em] uppercase text-[#57534E]">Who it's for</p>
+  <h2 id="who-title" class="mt-4 font-title font-semibold tracking-[-0.03em] text-[32px] leading-[1.12] sm:text-[44px] max-w-2xl">Everyone between the customer and the <span class="sd-accent">roadmap.</span></h2>
+  <div class="mt-12 grid md:grid-cols-3 gap-5">
+    {% for n, where, who, text, bg in [
+      ("01", "Works in Claude", "Customer success", "Paste the call and move on. No form to fill in.", "bg-[linear-gradient(160deg,#EFF6FF_0%,#DBEAFE_100%)]"),
+      ("02", "Works in the app", "Product", "Decide with the revenue and the quotes in front of you.", "bg-[linear-gradient(160deg,#FAFAF9_0%,#F0EDE8_100%)]"),
+      ("03", "Private portal", "Your customers", "See what they asked for and where it stands.", "bg-[linear-gradient(160deg,#FFF7ED_0%,#FED7AA_100%)]"),
+    ] %}
+    <article class="{{ bg }} border border-light-outline rounded-xl p-7 min-h-[17rem] flex flex-col justify-between gap-10">
+      <div class="flex items-start justify-between gap-3 font-label text-[13px]">
+        <span class="font-medium">{{ n }}</span><span class="text-[#57534E]">{{ where }}</span>
+      </div>
+      <div class="flex flex-col gap-2">
+        <h3 class="font-title text-[26px] font-semibold tracking-[-0.02em]">{{ who }}</h3>
+        <p class="font-body text-[16px] leading-7 text-[#44403C]">{{ text }}</p>
+      </div>
+    </article>
+    {% endfor %}
+  </div>
+</section>
+
+<!-- 7. Get started: logins only, nothing secret -->
+<section id="get-started" aria-labelledby="start-title" class="sd-cross sd-hatch border-t border-light-outline px-5 sm:px-16 py-20 sm:py-24 text-center scroll-mt-16">
+  <p class="font-eyebrow text-[13px] tracking-[0.12em] uppercase text-[#57534E]">Get started</p>
+  <h2 id="start-title" class="mt-4 font-title font-semibold tracking-[-0.03em] text-[32px] leading-[1.12] sm:text-[48px]">See it on a <span class="sd-accent">live workspace.</span></h2>
+  <p class="mt-4 mx-auto max-w-xl font-body text-[16px] leading-7 text-[#44403C]">The demo is Northwind Spend, a made-up spend-management company with five made-up customers.</p>
+  <div class="mt-10 mx-auto max-w-3xl grid sm:grid-cols-2 gap-5 text-left">
+    <div class="border border-light-outline bg-white p-6 flex flex-col gap-4">
+      <span class="font-title text-[20px] font-semibold">Got demo access?</span>
+      <a href="/app/login" class="self-start inline-flex items-center rounded-full px-5 py-2.5 bg-accent text-white font-label text-[15px] font-semibold hover:opacity-90">Log in to the team app</a>
+    </div>
+    <div class="border border-light-outline bg-white p-6 flex flex-col gap-4">
+      <span class="font-title text-[20px] font-semibold">Customer?</span>
+      <a href="/portal/login" class="self-start inline-flex items-center rounded-full px-5 py-2.5 border border-dark font-label text-[15px] font-semibold hover:bg-[#F5F5F4]">Log in to your portal</a>
+    </div>
+  </div>
+  <p class="mt-6 font-body text-[14px] text-[#57534E]">Setup steps and demo logins are in the submission. <a href="/samples.zip" class="text-accent hover:underline">Download the sample files</a></p>
+</section>
+
+<!-- 8. FAQ -->
+<section id="faq" aria-labelledby="faq-title" class="sd-cross border-t border-light-outline px-5 sm:px-16 py-20 sm:py-24 grid lg:grid-cols-[minmax(0,22rem)_1fr] gap-10 lg:gap-14 scroll-mt-16">
+  <h2 id="faq-title" class="font-title font-semibold tracking-[-0.03em] text-[32px] leading-[1.12] sm:text-[44px]">Questions teams ask <span class="sd-accent">first.</span></h2>
+  <div class="border-t border-light-outline">
+    {% for q, a in [
+      ("Does SignalDesk use AI?", "SignalDesk itself has no AI. Your team's Claude reads the conversations and sends what it finds to SignalDesk. Quote checks, duplicate matching and revenue ranking are ordinary code."),
+      ("Which Claude can I use?", "Any Claude that lets you add a custom connector: Claude on the web, the desktop app or Claude Code. On Team and Enterprise plans, an owner may need to add it first."),
+      ("What do my customers see?", "Only requests you've made visible that their own account asked for: the title, the status, your note and the date they asked. Never quotes, revenue or other customers."),
+      ("What if Claude gets a quote wrong?", "Every quote is checked against the full call note, transcript or email. If the words aren't there, the signal is flagged and Claude is told to copy the customer's exact words."),
+      ("Can Claude publish things or email customers?", "No. Changing a status, showing a request to customers and sending email are done by people in the app."),
+    ] %}
+    <details class="group border-b border-light-outline">
+      <summary class="flex items-center justify-between gap-6 py-5 cursor-pointer list-none font-label text-[17px]">
+        {{ q }}
+        <span class="sd-plus shrink-0 w-7 h-7 rounded-full border border-light-outline inline-flex items-center justify-center transition-transform" aria-hidden="true">
+          <svg viewBox="0 0 12 12" class="w-3 h-3"><path d="M6 1v10M1 6h10" stroke="#0C0A09" stroke-width="1.4"/></svg>
+        </span>
+      </summary>
+      <p class="pb-5 max-w-2xl font-body text-[16px] leading-7 text-[#57534E]">{{ a }}</p>
+    </details>
+    {% endfor %}
+  </div>
+</section>
+</main>
+
+<!-- Footer -->
+<footer class="bg-dark text-white overflow-hidden">
+  <div class="max-w-[1200px] mx-auto px-5 sm:px-16 pt-20 flex flex-col gap-16">
+    <div class="flex flex-col md:flex-row md:items-center justify-between gap-8">
+      <p class="font-title font-semibold tracking-[-0.03em] text-[30px] leading-[1.15] sm:text-[40px]">The next request is on today's call.<br><span class="text-accent">Will anyone count it?</span></p>
+      <a href="#get-started" class="self-start md:self-auto shrink-0 inline-flex items-center rounded-full px-5 py-2.5 border border-white/30 font-label text-[15px] font-semibold hover:bg-white/10">Try the demo</a>
+    </div>
+    <div class="grid sm:grid-cols-[1.4fr_1fr_1fr_1fr] gap-10">
+      <p class="max-w-xs font-body text-[14px] leading-6 text-white/60">SignalDesk keeps every customer request with the customer's own words and the revenue behind it. Your Claude does the reading.</p>
+      {% for heading, links in [
+        ("Product", [("How it works", "#how"), ("Who it's for", "#who"), ("Questions", "#faq")]),
+        ("Log in", [("Team app", "/app/login"), ("Customer portal", "/portal/login")]),
+        ("Demo", [("Get started", "#get-started"), ("Sample files", "/samples.zip")]),
+      ] %}
+      <nav aria-label="{{ heading }}" class="flex flex-col gap-3">
+        <span class="font-eyebrow text-[12px] tracking-[0.12em] uppercase text-white/40">{{ heading }}</span>
+        {% for label, href in links %}<a href="{{ href }}" class="font-body text-[15px] text-white/85 hover:text-white">{{ label }}</a>{% endfor %}
+      </nav>
+      {% endfor %}
+    </div>
+    <p class="pt-6 border-t border-white/10 font-body text-[13px] text-white/50">© 2026 SignalDesk. Northwind Spend and its customers are made up for the demo.</p>
+  </div>
+  <p class="sd-wordmark select-none font-title font-bold tracking-[-0.06em] leading-[0.8] text-[22vw] lg:text-[250px] text-center -mb-[0.12em] mt-6" aria-hidden="true">signaldesk</p>
+</footer>
+
+<script>
+  // How it works: show the screen for the selected step.
+  (function () {
+    var tabs = document.querySelectorAll('[role="tab"]');
+    var path = document.getElementById("window-path");
+    function select(tab) {
+      tabs.forEach(function (t) {
+        var on = t === tab;
+        t.setAttribute("aria-selected", on ? "true" : "false");
+        var panel = document.getElementById(t.getAttribute("aria-controls"));
+        panel.classList.toggle("hidden", !on);
+        panel.classList.toggle("flex", on && panel.id === "panel-hand");
+        if (on) path.textContent = panel.dataset.path;
+      });
+    }
+    tabs.forEach(function (t) { t.addEventListener("click", function () { select(t); }); });
+  })();
+
+  // Hero: type the example prompts one after another (skipped with reduced motion).
+  (function () {
+    var el = document.getElementById("typed");
+    if (!el || window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+    var prompts = JSON.parse(el.dataset.prompts), i = 0, n = prompts[0].length, deleting = true;
+    function tick() {
+      var text = prompts[i];
+      if (deleting) { n--; if (n <= 0) { deleting = false; i = (i + 1) % prompts.length; } }
+      else { n++; if (n >= prompts[i].length) { deleting = true; el.textContent = prompts[i]; return setTimeout(tick, 2200); } }
+      el.textContent = prompts[i].slice(0, Math.max(n, 0));
+      setTimeout(tick, deleting ? 25 : 45);
+    }
+    setTimeout(tick, 2500);
+  })();
+</script>
+{% endblock %}

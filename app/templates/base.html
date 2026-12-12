@@ -1,0 +1,34 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>{% block title %}SignalDesk{% endblock %}</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;500&family=Source+Serif+4:opsz,wght@8..60,400;8..60,500&display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&display=block" rel="stylesheet">
+  <link rel="stylesheet" href="/static/tailwind.css">
+  <script src="/static/htmx.min.js" defer></script>
+  {% block head %}{% endblock %}
+</head>
+<body class="bg-light-surface text-light-on-surface font-body text-body-md antialiased">
+  {% block body %}{% endblock %}
+
+  <!-- Toast for HTMX errors (e.g. "quote is required"). -->
+  <div id="toast" role="alert" class="hidden fixed bottom-6 right-6 max-w-sm rounded border border-light-outline bg-light-on-surface text-on-dark px-4 py-3 font-body text-body-sm"></div>
+  <script>
+    // Show server error messages from HTMX requests instead of failing silently.
+    document.addEventListener("htmx:responseError", function (e) {
+      var toast = document.getElementById("toast");
+      toast.textContent = e.detail.xhr.responseText || "Something went wrong.";
+      toast.classList.remove("hidden");
+      setTimeout(function () { toast.classList.add("hidden"); }, 5000);
+    });
+    // Quotes open to full length on click.
+    document.addEventListener("click", function (e) {
+      var q = e.target.closest(".quote-clamp");
+      if (q) q.classList.toggle("expanded");
+    });
+  </script>
+</body>
+</html>

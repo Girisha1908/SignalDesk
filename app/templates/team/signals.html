@@ -1,0 +1,45 @@
+{% extends "team/shell.html" %}
+{% from "components/ui.html" import page_header, empty_state, button_secondary %}
+{% block content %}
+{{ page_header("SIGNALDESK · SIGNALS", "Every growth signal, in one list", "Opportunities and risks Claude found in calls, transcripts and emails") }}
+
+<nav aria-label="Signal types" class="flex items-center gap-gutter-lg border-b border-light-outline">
+  {% for value, label, n in [("opportunity", "Opportunities", counts.opportunity), ("risk", "Risks", counts.risk)] %}
+  <a href="/app/signals?type={{ value }}" {% if value == type %}aria-current="page"{% endif %}
+     class="pb-2.5 border-b-2 font-label text-label-md {{ 'border-accent text-light-on-surface' if value == type else 'border-transparent text-light-on-surface-muted hover:text-light-on-surface' }}">{{ label }} ({{ n }})</a>
+  {% endfor %}
+</nav>
+
+<div class="grid grid-cols-1 lg:grid-cols-12 gap-gutter-lg items-start">
+  <div class="lg:col-span-8 flex flex-col gap-3">
+    <div class="flex flex-wrap items-center justify-between gap-gutter-sm">
+      <!-- Category filter -->
+      <nav aria-label="Filter by category" class="flex flex-wrap items-center gap-1.5">
+        <a href="/app/signals?type={{ type }}" class="rounded-full border px-2.5 py-0.5 font-label text-label-sm {{ 'border-light-on-surface text-light-on-surface' if not category_id else 'border-light-outline text-light-on-surface-muted hover:text-light-on-surface' }}">All</a>
+        {% for cat in filter_categories %}
+        <a href="/app/signals?type={{ type }}&category={{ cat.id }}" class="rounded-full border px-2.5 py-0.5 font-label text-label-sm {{ 'border-light-on-surface text-light-on-surface' if category_id == cat.id else 'border-light-outline text-light-on-surface-muted hover:text-light-on-surface' }}">{{ cat.name }}{{ " · suggested" if cat.status == "suggested" }}</a>
+        {% endfor %}
+      </nav>
+      <form id="bulk-form" hx-post="/app/x/signals/dismiss" hx-confirm="Dismiss the selected signals?">
+        <button type="submit" class="{{ button_secondary() }}">Dismiss selected</button>
+      </form>
+    </div>
+
+    {% for c in cards %}
+      {% include "team/partials/signal_card.html" %}
+    {% else %}
+      {{ empty_state("No signals yet. In Claude, paste a call note and say: Log the signals from this in SignalDesk.") }}
+    {% endfor %}
+  </div>
+
+  <aside aria-label="How signals work" class="lg:col-span-4 bg-light-surface-subtle border border-light-outline rounded p-gutter-lg flex flex-col gap-gutter-md">
+    <span class="font-eyebrow text-eyebrow uppercase text-accent">WHAT A CSM GETS</span>
+    <ul class="flex flex-col gap-3">
+      {% for text in ["Each card came from a call, transcript or email", "Priority, account and date, ready to act on", "Create a task in one step"] %}
+      <li class="flex items-start gap-2.5"><span class="mt-1.5 w-1.5 h-1.5 rounded-full bg-accent shrink-0" aria-hidden="true"></span><span class="font-body text-body-sm">{{ text }}</span></li>
+      {% endfor %}
+    </ul>
+    <p class="font-body text-body-sm text-light-on-surface-muted border-t border-light-outline pt-gutter-sm">Tags: <b class="text-light-on-surface">V</b> verified · <b class="text-accent">A</b> our assumption · <b class="text-accent">C</b> ask the customer</p>
+  </aside>
+</div>
+{% endblock %}

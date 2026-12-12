@@ -1,0 +1,39 @@
+{# Signal card, in the spec's order: checkbox, priority pill, account (bold),
+   title, quote (two lines, expands), category chip, tag badge, date, and
+   "→ Create task" on the right. Needs `c` (from views.signal_cards). #}
+{% from "components/ui.html" import priority_pill, chip, tag_badge, quote_chip %}
+{% set s = c.signal %}
+<article id="signal-{{ s.id }}" class="bg-light-surface border border-light-outline rounded p-gutter-lg flex items-start justify-between gap-gutter-md transition-colors duration-state-change ease-state-change hover:border-light-on-surface-muted/40 {{ 'opacity-60' if s.status == 'dismissed' }}">
+  <div class="flex items-start gap-3 min-w-0">
+    <input type="checkbox" name="signal_ids" value="{{ s.id }}" form="bulk-form" aria-label="Select signal: {{ s.title }}"
+      class="mt-1 h-4 w-4 rounded-sm border-light-outline text-accent focus:ring-accent focus:ring-offset-0">
+    <div class="flex flex-col gap-2 min-w-0">
+      <div class="flex flex-wrap items-center gap-2">
+        {{ priority_pill(s.priority) }}
+        <a href="/app/accounts/{{ s.account_id }}" class="font-title text-title-md text-light-on-surface hover:underline">{{ c.account }}</a>
+      </div>
+      <div class="flex flex-col gap-1">
+        <p class="font-body text-body-md text-light-on-surface">{{ s.title }}</p>
+        <p class="quote-clamp font-body text-body-sm italic text-light-on-surface-muted" title="Click to expand">“{{ s.quote }}”</p>
+      </div>
+      <div class="flex flex-wrap items-center gap-2.5 pt-0.5">
+        {% if c.category %}{{ chip(c.category.name ~ (" · suggested" if c.category.status == "suggested" else "")) }}{% endif %}
+        {{ tag_badge(s.tag) }}
+        {{ quote_chip(s.quote_status, s.quote_score) }}
+        <a href="/app/sources/{{ s.source_id }}?signal={{ s.id }}" class="font-label text-label-sm text-link hover:underline">View source</a>
+        <span class="font-body text-body-sm text-light-on-surface-muted tabular-nums">{{ s.created_at|date }}</span>
+        {% if s.status == "dismissed" %}<span class="font-body text-body-sm text-light-on-surface-muted">Dismissed</span>{% endif %}
+      </div>
+    </div>
+  </div>
+  <div class="shrink-0 flex flex-col items-end gap-2">
+    {% if c.task %}
+      <a href="/app/tasks#task-{{ c.task.id }}" class="font-label text-label-sm text-light-on-surface-muted hover:underline whitespace-nowrap">✓ Task created</a>
+    {% else %}
+      <button type="button" class="font-label text-label-sm text-link hover:underline whitespace-nowrap"
+        hx-post="/app/x/signals/{{ s.id }}/task" hx-target="#signal-{{ s.id }}" hx-swap="outerHTML">→ Create task</button>
+    {% endif %}
+    <button type="button" class="font-label text-label-sm text-light-on-surface-muted hover:text-link hover:underline"
+      hx-get="/app/x/signals/{{ s.id }}/edit?as=card" hx-target="#signal-{{ s.id }}" hx-swap="outerHTML">Edit</button>
+  </div>
+</article>

@@ -1,0 +1,213 @@
+{% extends "team/shell.html" %}
+{% from "components/ui.html" import page_header, chip, priority_pill, status_pill, portal_switch, avatar, empty_state, saved, button_secondary, input_class %}
+{% block content %}
+{% if r.merged_into_id %}
+<p class="rounded border border-light-outline bg-light-surface-subtle px-3 py-2 font-body text-body-sm">This request was merged. <a class="text-link hover:underline" href="/app/requests/{{ r.merged_into_id }}">Open the request it was merged into</a>.</p>
+{% endif %}
+{{ page_header("SIGNALDESK · REQUESTS · DETAIL", r.title) }}
+
+{% set field = "hx-post=/app/x/requests/" ~ r.id ~ "/field hx-trigger=change" %}
+<div class="grid grid-cols-1 lg:grid-cols-12 gap-gutter-md items-start">
+
+  <!-- LEFT: the request, editable -->
+  <section aria-label="Request details" class="lg:col-span-4 bg-light-surface border border-light-outline rounded p-gutter-lg flex flex-col gap-gutter-md">
+    <div class="flex items-center justify-between gap-gutter-sm">
+      <div class="flex items-center gap-gutter-sm min-w-0">
+        <span class="w-7 h-7 shrink-0 rounded bg-accent-soft text-accent inline-flex items-center justify-center" aria-hidden="true">
+          <span class="material-symbols-outlined text-body-md">chat_bubble</span>
+        </span>
+        <h2 class="font-title text-title-md text-light-on-surface">{{ r.title }}</h2>
+      </div>
+      <button type="button" aria-label="Edit request title" onclick="document.getElementById('title-form').classList.toggle('hidden')"
+        class="shrink-0 w-7 h-7 rounded inline-flex items-center justify-center text-light-on-surface-muted hover:bg-light-surface-subtle hover:text-light-on-surface">
+        <span class="material-symbols-outlined text-body-md" aria-hidden="true">edit</span>
+      </button>
+    </div>
+    <form id="title-form" class="hidden flex gap-2" hx-post="/app/x/requests/{{ r.id }}/field" hx-vals='{"refresh": "1"}'>
+      <input name="title" value="{{ r.title }}" aria-label="Request title" class="{{ input_class() }} flex-1">
+      <button type="submit" class="{{ button_secondary() }}">Save</button>
+    </form>
+
+    <div class="flex items-center justify-between gap-gutter-md py-gutter-sm border-y border-light-outline">
+      <div class="flex flex-col">
+        <span class="font-label text-label-md text-light-on-surface">Visible in customer portal</span>
+        <span class="font-body text-body-sm text-light-on-surface-muted">{{ "Shown to customers whose accounts raised it" if user.role == "admin" else "Only admins can change this" }}</span>
+      </div>
+      {{ portal_switch(r, user.role == "admin") }}
+    </div>
+
+    <div class="flex flex-wrap items-center gap-1.5">
+      {{ priority_pill(r.urgency) }}
+      {{ chip(classification_label(r.classification)) }}
+      {{ chip("Mentioned " ~ stats.mentions ~ "×") }}
+    </div>
+
+    <label class="flex flex-col gap-1">
+      <span class="flex items-center gap-1.5 text-light-on-surface-muted">
+        <span class="material-symbols-outlined text-body-sm" aria-hidden="true">description</span>
+        <span class="font-label text-label-sm">Description</span> {{ saved("description") }}
+      </span>
+      <textarea name="description" rows="3" {{ field }} hx-target="#saved-description" class="{{ input_class() }} w-full">{{ r.description or "" }}</textarea>
+    </label>
+
+    <label class="flex flex-col gap-1">
+      <span class="font-label text-label-sm text-light-on-surface-muted">Why they need it {{ saved("why_needed") }}</span>
+      <textarea name="why_needed" rows="3" {{ field }} hx-target="#saved-why_needed" class="{{ input_class() }} w-full">{{ r.why_needed or "" }}</textarea>
+    </label>
+
+    <div class="flex flex-col gap-2 pt-gutter-sm border-t border-light-outline">
+      <span class="font-label text-label-sm text-light-on-surface-muted">Impact assessment</span>
+      <label class="flex items-center justify-between gap-gutter-sm">
+        <span class="font-body text-body-sm text-light-on-surface-muted">Urgency {{ saved("urgency") }}</span>
+        <select name="urgency" {{ field }} hx-target="#saved-urgency" class="rounded border border-light-outline bg-light-surface py-1 pl-2.5 pr-7 font-label text-label-sm focus:border-accent focus:ring-0">
+          {% for v in ["high", "medium", "low"] %}<option value="{{ v }}" {{ "selected" if r.urgency == v }}>{{ v|upper }}</option>{% endfor %}
+        </select>
+      </label>
+      <label class="flex items-center justify-between gap-gutter-sm">
+        <span class="font-body text-body-sm text-light-on-surface-muted">Classification {{ saved("classification") }}</span>
+        <select name="classification" {{ field }} hx-target="#saved-classification" class="rounded border border-light-outline bg-light-surface py-1 pl-2.5 pr-7 font-label text-label-sm focus:border-accent focus:ring-0">
+          {% for v in ["blocker", "scale_blocker", "nice_to_have"] %}<option value="{{ v }}" {{ "selected" if r.classification == v }}>{{ classification_label(v) }}</option>{% endfor %}
+        </select>
+      </label>
+      <label class="flex items-center justify-between gap-gutter-sm">
+        <span class="font-body text-body-sm text-light-on-surface-muted shrink-0">Impact type {{ saved("impact_type") }}</span>
+        <input name="impact_type" value="{{ r.impact_type or '' }}" {{ field }} hx-target="#saved-impact_type" class="{{ input_class() }} w-40 text-right">
+      </label>
+      <label class="flex items-center justify-between gap-gutter-sm">
+        <span class="font-body text-body-sm text-light-on-surface-muted">Status {{ saved("status") }}</span>
+        <select name="status" {{ field }} hx-target="#saved-status" class="rounded border border-light-outline bg-light-surface py-1 pl-2.5 pr-7 font-label text-label-sm focus:border-accent focus:ring-0">
+          {% for v in REQUEST_STATUSES %}<option value="{{ v }}" {{ "selected" if r.status == v }}>{{ v|capitalize }}</option>{% endfor %}
+        </select>
+      </label>
+    </div>
+
+    <div class="flex flex-col gap-1.5 pt-gutter-sm border-t border-light-outline">
+      <label class="flex flex-col gap-1.5">
+        <span class="font-label text-label-sm text-light-on-surface-muted">Note for customers {{ saved("portal_note") }}</span>
+        <textarea name="portal_note" rows="2" {{ field }} hx-target="#saved-portal_note" placeholder="e.g. Planned for January. We'll email you when it ships." class="{{ input_class() }} w-full">{{ r.portal_note or "" }}</textarea>
+      </label>
+      <label class="flex flex-col gap-1.5">
+        <span class="font-label text-label-sm text-light-on-surface-muted">Title customers see {{ saved("portal_title") }}</span>
+        <input name="portal_title" value="{{ r.portal_title or '' }}" placeholder="{{ r.title }}" {{ field }} hx-target="#saved-portal_title" class="{{ input_class() }} w-full">
+      </label>
+    </div>
+  </section>
+
+  <!-- MIDDLE: evidence and Claude summary -->
+  <section aria-label="Customer evidence" class="lg:col-span-5 border border-light-outline rounded p-gutter-lg bg-gradient-to-br from-[#FAF5FF] to-[#FFF7F5] flex flex-col gap-gutter-md">
+    <div role="tablist" aria-label="Evidence views" class="flex items-center gap-gutter-lg border-b border-light-outline">
+      <button type="button" role="tab" aria-selected="true" data-tab="evidence" class="pb-2.5 border-b-2 border-accent font-label text-label-md text-light-on-surface">Evidence ({{ evidence|length }})</button>
+      <button type="button" role="tab" aria-selected="false" data-tab="summary" class="pb-2.5 border-b-2 border-transparent font-label text-label-md text-light-on-surface-muted hover:text-light-on-surface">Claude summary</button>
+    </div>
+    <div id="panel-evidence" class="flex flex-col gap-3">
+      {% for e in evidence %}
+        {% include "team/partials/evidence_item.html" %}
+      {% else %}
+        {{ empty_state("No evidence yet. When Claude logs a quote for this request, it appears here.") }}
+      {% endfor %}
+      {% if evidence %}<a href="/app/requests/{{ r.id }}/evidence.csv" class="self-end font-label text-label-sm text-link hover:underline">Export evidence (CSV)</a>{% endif %}
+    </div>
+    <div id="panel-summary" class="hidden bg-light-surface border border-light-outline rounded p-gutter-md flex flex-col gap-2">
+      <span class="font-eyebrow text-eyebrow uppercase text-accent">CLAUDE SUMMARY</span>
+      <p class="font-body text-body-sm text-light-on-surface">{{ r.claude_summary or "Claude has not written a summary for this request yet." }}</p>
+    </div>
+  </section>
+
+  <!-- RIGHT: numbers, accounts, portal, merge -->
+  <aside aria-label="Request numbers" class="lg:col-span-3 flex flex-col gap-gutter-md">
+    <div class="bg-light-surface border border-light-outline rounded p-gutter-md flex flex-col gap-2">
+      <div class="flex items-center gap-2"><span class="material-symbols-outlined text-body-md text-light-on-surface-muted" aria-hidden="true">chat_bubble_outline</span><span class="font-body text-body-sm tabular-nums">{{ stats.mentions }} total mention{{ '' if stats.mentions == 1 else 's' }}</span></div>
+      <div class="flex items-center gap-2"><span class="material-symbols-outlined text-body-md text-light-on-surface-muted" aria-hidden="true">currency_rupee</span><span class="font-body text-body-sm tabular-nums"><b class="font-label">{{ stats.arr|money(workspace.currency) }}</b> ARR asking</span></div>
+      <div class="flex items-center gap-2"><span class="material-symbols-outlined text-body-md text-light-on-surface-muted" aria-hidden="true">apartment</span><span class="font-body text-body-sm tabular-nums">{{ stats.accounts }} account{{ '' if stats.accounts == 1 else 's' }}</span></div>
+      <div class="flex items-center gap-2"><span class="material-symbols-outlined text-body-md text-light-on-surface-muted" aria-hidden="true">calendar_today</span><span class="font-body text-body-sm tabular-nums">{{ r.first_mentioned_at|date }} first mentioned</span></div>
+    </div>
+
+    <div class="bg-light-surface border border-light-outline rounded p-gutter-md flex flex-col gap-2.5">
+      <span class="font-eyebrow text-eyebrow uppercase text-light-on-surface-muted">ACCOUNTS ({{ accounts|length }})</span>
+      <ul class="flex flex-col gap-2">
+        {% for acc_id, name in accounts %}
+        <li><a href="/app/accounts/{{ acc_id }}" class="flex items-center gap-2 hover:underline">{{ avatar(name) }}<span class="font-body text-body-sm">{{ name }}</span></a></li>
+        {% endfor %}
+      </ul>
+    </div>
+
+    <div class="bg-light-surface border border-light-outline rounded p-gutter-md flex flex-col gap-2.5">
+      <span class="font-eyebrow text-eyebrow uppercase text-light-on-surface-muted">CUSTOMER PORTAL</span>
+      <p class="font-body text-body-sm text-light-on-surface-muted tabular-nums">Customer portal: {{ visible }} of {{ total }} requests visible</p>
+    </div>
+
+    {% if email_kind %}
+    {% set pending = email_drafts|rejectattr("already_queued")|list %}
+    <section id="email" aria-label="Email customers" class="bg-light-surface border border-link/40 rounded p-gutter-md flex flex-col gap-2.5">
+      <span class="font-eyebrow text-eyebrow uppercase text-link">EMAIL CUSTOMERS · {{ email_kind|upper }}</span>
+      {% if not email_drafts %}
+        <p class="font-body text-body-sm text-light-on-surface-muted">No contacts on these accounts want emails.</p>
+      {% elif not pending %}
+        <p class="font-body text-body-sm text-light-on-surface-muted">Everyone has been emailed about this. <a href="/app/outbox" class="text-link hover:underline">Open the Outbox</a>.</p>
+      {% else %}
+        <p class="font-body text-body-sm">Preview. Nothing is sent until an admin confirms.</p>
+        <ul class="flex flex-col gap-1">
+          {% for d in pending %}<li class="font-mono text-mono-sm">{{ d.contact.email }} <span class="text-light-on-surface-muted">· {{ d.account_name }}</span></li>{% endfor %}
+        </ul>
+        <div class="border-t border-light-outline pt-2 flex flex-col gap-1">
+          <span class="font-label text-label-sm">Subject: {{ pending[0].subject }}</span>
+          <pre class="whitespace-pre-wrap font-body text-body-sm text-light-on-surface-muted">{{ pending[0].body }}</pre>
+        </div>
+        {% if user.role == "admin" %}
+        <button type="button" class="inline-flex items-center justify-center rounded px-3 py-1.5 bg-link text-ink-inverse font-label text-label-sm hover:opacity-90"
+          hx-post="/app/x/requests/{{ r.id }}/notify" hx-vals='{"kind": "{{ email_kind }}"}'
+          hx-confirm="{% if email_kind == 'update' %}Email {{ pending|length }} contact{{ '' if pending|length == 1 else 's' }} an update on this request?{% else %}Email {{ pending|length }} contact{{ '' if pending|length == 1 else 's' }} that this request is {{ email_kind }}?{% endif %}">Confirm and send {{ pending|length }}</button>
+        {% else %}
+        <p class="font-body text-body-sm text-light-on-surface-muted">An admin must confirm before these go out.</p>
+        {% endif %}
+      {% endif %}
+    </section>
+    {% endif %}
+
+    {% if duplicates %}
+    <section aria-label="Possible duplicates" class="bg-accent-soft/40 border border-accent/30 rounded p-gutter-md flex flex-col gap-2.5">
+      <span class="font-eyebrow text-eyebrow uppercase text-accent">POSSIBLE DUPLICATES</span>
+      <ul class="flex flex-col gap-2">
+        {% for d in duplicates %}
+        <li class="flex flex-col gap-1.5 border-t border-light-outline pt-2 first:border-0 first:pt-0">
+          <a href="/app/requests/{{ d.id }}" class="font-body text-body-sm text-light-on-surface hover:text-link hover:underline">{{ d.title }}</a>
+          <span class="font-body text-body-sm text-light-on-surface-muted tabular-nums">{{ (d.similarity * 100)|round|int }}% similar · {{ d.accounts }} account{{ '' if d.accounts == 1 else 's' }} · {{ d.arr|money(workspace.currency) }}</span>
+          <button type="button" class="self-start inline-flex items-center rounded border border-light-outline bg-light-surface px-3 py-1 font-label text-label-sm hover:bg-light-surface-subtle"
+            hx-post="/app/x/requests/{{ d.id }}/merge" hx-vals='{"target_id": "{{ r.id }}"}'
+            hx-confirm="Merge “{{ d.title }}” into this request? Its evidence moves here and it is closed.">Merge into this request</button>
+        </li>
+        {% endfor %}
+      </ul>
+    </section>
+    {% endif %}
+
+    {% if merge_targets and not r.merged_into_id %}
+    <form class="bg-light-surface border border-light-outline rounded p-gutter-md flex flex-col gap-2.5"
+          hx-post="/app/x/requests/{{ r.id }}/merge" hx-confirm="Merge “{{ r.title }}” into the selected request? Its evidence moves there and this request is closed.">
+      <label class="font-eyebrow text-eyebrow uppercase text-light-on-surface-muted" for="merge-target">MERGE INTO</label>
+      <select id="merge-target" name="target_id" class="rounded border border-light-outline bg-light-surface py-1 pl-2.5 pr-7 font-body text-body-sm focus:border-accent focus:ring-0">
+        {% for t in merge_targets %}<option value="{{ t.id }}">{{ t.title }}</option>{% endfor %}
+      </select>
+      <button type="submit" class="{{ button_secondary() }} w-full">Merge</button>
+    </form>
+    {% endif %}
+  </aside>
+</div>
+
+<script>
+  // Evidence / Claude summary tabs.
+  document.querySelectorAll("[data-tab]").forEach(function (tab) {
+    tab.addEventListener("click", function () {
+      var showEvidence = tab.dataset.tab === "evidence";
+      document.getElementById("panel-evidence").classList.toggle("hidden", !showEvidence);
+      document.getElementById("panel-summary").classList.toggle("hidden", showEvidence);
+      document.querySelectorAll("[data-tab]").forEach(function (t) {
+        var on = t === tab;
+        t.setAttribute("aria-selected", on);
+        t.classList.toggle("border-accent", on); t.classList.toggle("border-transparent", !on);
+        t.classList.toggle("text-light-on-surface", on); t.classList.toggle("text-light-on-surface-muted", !on);
+      });
+    });
+  });
+</script>
+{% endblock %}

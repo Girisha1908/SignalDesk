@@ -1,0 +1,97 @@
+{# Shared components. Layouts follow design/stitch; tokens follow docs/SPEC.md. #}
+
+{% macro page_header(eyebrow, title, subtitle=None) %}
+<header class="flex flex-col gap-gutter-xs pb-gutter-md border-b border-light-outline">
+  <span class="font-eyebrow text-eyebrow uppercase text-light-on-surface-muted">{{ eyebrow }}</span>
+  <h1 class="font-headline text-headline-lg text-light-on-surface text-balance">{{ title }}</h1>
+  {% if subtitle %}<p class="font-body text-body-md text-light-on-surface-muted">{{ subtitle }}</p>{% endif %}
+</header>
+{% endmacro %}
+
+{% macro chip(text) %}
+<span class="inline-flex items-center rounded-full border border-light-outline bg-light-surface px-2.5 py-0.5 font-label text-label-sm text-light-on-surface-muted whitespace-nowrap">{{ text }}</span>
+{% endmacro %}
+
+{% macro priority_pill(priority) %}
+<span role="status" class="{{ priority_class(priority) }}">{{ priority|upper }}</span>
+{% endmacro %}
+
+{% macro status_pill(status) %}
+<span role="status" class="{{ status_class(status) }}">{{ status|capitalize }}</span>
+{% endmacro %}
+
+{# V in text colour, A and C in orange, with a hover legend. #}
+{% macro tag_badge(tag) %}
+<span class="tag-badge inline-flex items-center justify-center w-6 h-6 rounded-full border font-mono text-mono-xs
+  {{ 'border-light-outline text-light-on-surface' if tag == 'V' else 'border-accent/40 text-accent bg-accent-soft' }}"
+  aria-label="Tag {{ tag }}: V verified, A our assumption, C ask the customer">{{ tag }}</span>
+{% endmacro %}
+
+{# Quote verification: green verified, amber close match, red not in source. #}
+{% macro quote_chip(status, score=None) %}
+{% if status == "verified" %}
+<span class="inline-flex items-center gap-1 rounded-full bg-priority-high text-on-priority-high px-2.5 py-0.5 font-label text-label-sm whitespace-nowrap" title="Found word for word in the source">✓ Quote verified</span>
+{% elif status == "close_match" %}
+<span class="inline-flex items-center gap-1 rounded-full bg-priority-medium text-on-priority-medium px-2.5 py-0.5 font-label text-label-sm whitespace-nowrap" title="Nearly word for word ({{ (score * 100)|round|int }}% match)">Close match</span>
+{% else %}
+<span class="inline-flex items-center gap-1 rounded-full bg-red-50 text-red-700 px-2.5 py-0.5 font-label text-label-sm whitespace-nowrap" title="This quote is not in the source text">⚠ Not in source</span>
+{% endif %}
+{% endmacro %}
+
+{% macro avatar(name) %}
+<span class="inline-flex items-center justify-center w-6 h-6 shrink-0 rounded-full bg-evidence text-ink-inverse font-label text-label-sm">{{ name|initials }}</span>
+{% endmacro %}
+
+{% macro metric_card(label, value, caption) %}
+<article class="h-full bg-light-surface border border-light-outline rounded p-gutter-lg flex flex-col justify-between gap-gutter-sm">
+  <div class="flex flex-col gap-gutter-sm">
+    <span class="font-eyebrow text-eyebrow uppercase text-light-on-surface-muted">{{ label }}</span>
+    <p class="font-metric text-metric-lg text-light-on-surface tabular-nums">{{ value }}</p>
+  </div>
+  <p class="font-body text-body-sm text-light-on-surface-muted">{{ caption }}</p>
+</article>
+{% endmacro %}
+
+{% macro empty_state(text) %}
+<div class="border border-dashed border-light-outline rounded p-gutter-lg font-body text-body-sm text-light-on-surface-muted">{{ text }}</div>
+{% endmacro %}
+
+{% macro activity_line(line) %}
+<li class="px-gutter-lg py-3 flex items-start gap-2.5 font-mono text-mono-md">
+  <span class="text-light-on-surface-muted tabular-nums shrink-0" title="{{ line.row.created_at|date }}">{{ line.row.created_at|time }}</span>
+  <span class="material-symbols-outlined text-body-md shrink-0 mt-0.5 {{ 'text-accent' if line.is_claude else 'text-light-on-surface-muted' }}" aria-hidden="true">{{ 'smart_toy' if line.is_claude else 'person' }}</span>
+  <span class="text-light-on-surface min-w-0">
+    {{ line.row.action }}
+    <span class="text-light-on-surface-muted">·
+      {% if line.url %}<a href="{{ line.url }}" class="hover:text-link hover:underline">{{ line.label }}</a>{% else %}{{ line.label }}{% endif %}
+    </span>
+  </span>
+</li>
+{% endmacro %}
+
+{# The blue switch. Admins can flip it; turning a request visible asks to confirm. #}
+{% macro portal_switch(req, can_edit, size="md") %}
+<span id="portal-switch-{{ req.id }}">
+{% if can_edit %}
+  <button type="button" role="switch" aria-checked="{{ 'true' if req.portal_visible else 'false' }}"
+    aria-label="Visible in customer portal: {{ req.title }}"
+    hx-post="/app/x/requests/{{ req.id }}/portal" hx-vals='{"visible": "{{ 'false' if req.portal_visible else 'true' }}"}'
+    hx-target="#portal-switch-{{ req.id }}" hx-swap="outerHTML"
+    {% if not req.portal_visible %}hx-confirm="Show “{{ req.title }}” to customers whose accounts raised it?"{% endif %}
+    class="relative inline-flex h-5 w-9 shrink-0 cursor-pointer items-center rounded-full transition-colors duration-state-change ease-state-change {{ 'bg-link' if req.portal_visible else 'bg-light-outline' }}">
+    <span class="pointer-events-none inline-block h-3.5 w-3.5 rounded-full bg-light-surface transition-transform duration-state-change ease-state-change {{ 'translate-x-4' if req.portal_visible else 'translate-x-1' }}"></span>
+  </button>
+{% else %}
+  <span role="switch" aria-checked="{{ 'true' if req.portal_visible else 'false' }}" aria-disabled="true" title="Only admins can change portal visibility"
+    class="relative inline-flex h-5 w-9 shrink-0 items-center rounded-full opacity-60 {{ 'bg-link' if req.portal_visible else 'bg-light-outline' }}">
+    <span class="inline-block h-3.5 w-3.5 rounded-full bg-light-surface {{ 'translate-x-4' if req.portal_visible else 'translate-x-1' }}"></span>
+  </span>
+{% endif %}
+</span>
+{% endmacro %}
+
+{% macro saved(field) %}<span id="saved-{{ field }}" class="font-body text-body-sm text-light-on-surface-muted"></span>{% endmacro %}
+
+{% macro button_primary(label) %}inline-flex items-center justify-center gap-gutter-sm rounded px-gutter-md py-gutter-sm bg-accent text-ink-inverse font-label text-label-md transition-colors duration-state-change ease-state-change hover:opacity-90{% endmacro %}
+{% macro button_secondary() %}inline-flex items-center justify-center gap-1.5 rounded border border-light-outline bg-light-surface px-3 py-1.5 font-label text-label-sm text-light-on-surface transition-colors duration-state-change ease-state-change hover:bg-light-surface-subtle{% endmacro %}
+{% macro input_class() %}rounded border border-light-outline bg-light-surface px-3 py-1.5 font-body text-body-sm text-light-on-surface focus:border-accent focus:outline-none focus:ring-0{% endmacro %}

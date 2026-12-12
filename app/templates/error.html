@@ -1,0 +1,12 @@
+{% extends "base.html" %}
+{% block title %}{{ status }} · SignalDesk{% endblock %}
+{% block body %}
+<div class="min-h-screen flex items-center justify-center px-gutter-md">
+  <main class="max-w-md flex flex-col gap-gutter-sm">
+    <span class="font-eyebrow text-eyebrow uppercase text-light-on-surface-muted">SIGNALDESK · {{ status }}</span>
+    <h1 class="font-headline text-headline-lg text-light-on-surface">{{ title }}</h1>
+    <p class="font-body text-body-md text-light-on-surface-muted">{{ message }}</p>
+    {% if link %}<a href="{{ link }}" class="font-label text-label-md text-link hover:underline">{{ link_text }}</a>{% endif %}
+  </main>
+</div>
+{% endblock %}

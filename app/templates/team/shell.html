@@ -1,0 +1,57 @@
+{% extends "base.html" %}
+{% block title %}{{ page_title }} · SignalDesk{% endblock %}
+{% block body %}
+<div class="min-h-screen flex bg-light-surface">
+
+  <!-- Left menu (240px) -->
+  <aside class="w-60 shrink-0 bg-light-surface-subtle border-r border-light-outline min-h-screen flex flex-col justify-between py-gutter-lg sticky top-0 self-start h-screen">
+    <div class="flex flex-col gap-gutter-lg">
+      <div class="px-gutter-lg flex flex-col gap-gutter-xs">
+        <span class="font-eyebrow text-eyebrow uppercase text-light-on-surface-muted">WORKSPACE</span>
+        <span class="font-title text-title-md text-light-on-surface">{{ workspace.name }}</span>
+      </div>
+
+      {% set items = [
+        ("overview", "Overview", "/app", None),
+        ("inbox", "Inbox", "/app/inbox", menu_counts.inbox),
+        ("requests", "Requests", "/app/requests", menu_counts.requests),
+        ("signals", "Signals", "/app/signals", menu_counts.signals),
+        ("accounts", "Accounts", "/app/accounts", menu_counts.accounts),
+        ("tasks", "Action Centre", "/app/tasks", menu_counts.tasks),
+        ("digest", "Monday digest", "/app/digest", None),
+        ("outbox", "Outbox", "/app/outbox", None),
+        ("activity", "Activity", "/app/activity", None),
+        ("settings", "Settings", "/app/settings", None),
+      ] %}
+      <nav aria-label="Primary" class="flex flex-col gap-0.5">
+        {% for key, label, href, count in items %}
+          {% if key == active %}
+          <a href="{{ href }}" aria-current="page" class="flex items-center justify-between pl-gutter-lg pr-gutter-lg py-2 bg-light-surface border-l-2 border-accent text-accent font-label text-label-md">
+          {% else %}
+          <a href="{{ href }}" class="flex items-center justify-between pl-gutter-lg pr-gutter-lg py-2 border-l-2 border-transparent text-light-on-surface font-body text-body-md transition-colors duration-state-change ease-state-change hover:bg-light-surface">
+          {% endif %}
+            <span>{{ label }}</span>
+            {% if count is not none %}<span class="font-mono text-mono-xs text-light-on-surface-muted tabular-nums">{{ count }}</span>{% endif %}
+          </a>
+        {% endfor %}
+      </nav>
+    </div>
+
+    <div class="px-gutter-lg pt-gutter-md border-t border-light-outline flex items-center justify-between gap-2">
+      <div class="flex flex-col min-w-0">
+        <span class="font-label text-label-sm text-light-on-surface truncate">{{ user.name }}</span>
+        <span class="font-mono text-mono-xs text-light-on-surface-muted uppercase">{{ user.role }}</span>
+      </div>
+      <form method="post" action="/app/logout">
+        <button type="submit" class="font-label text-label-sm text-link hover:underline">Log out</button>
+      </form>
+    </div>
+  </aside>
+
+  <main class="flex-1 min-w-0 bg-light-surface">
+    <div class="{{ page_width|default('max-w-5xl') }} mx-auto px-page-margin py-page-margin flex flex-col gap-gutter-lg">
+      {% block content %}{% endblock %}
+    </div>
+  </main>
+</div>
+{% endblock %}
