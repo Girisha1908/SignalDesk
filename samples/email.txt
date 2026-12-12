@@ -1,0 +1,18 @@
+From: Priya Nair <priya.nair@lumenjewels.demo>
+To: Maya Chen <admin@northwind.demo>
+Date: 9 Dec 2026, 16:42
+Subject: Expense reports for our store managers
+
+Hi Maya,
+
+Our store managers keep asking for their weekly spend numbers. Right now I download the expense reports for each of our 14 stores and email them out one by one, which takes me most of Monday.
+
+Is a scheduled Excel export of expense reports on your roadmap? Even a weekly file to a fixed list of people would solve it.
+
+I'll be honest that this matters for our renewal conversation next month.
+
+Thanks,
+Priya
+
+Priya Nair
+Finance Manager, Lumen Jewels

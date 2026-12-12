@@ -1,0 +1,29 @@
+Transcript: Kestrel Health, month-end close review
+Date: 10 Dec 2026
+Speakers: Dr. Anil Rao (Head of Operations, Kestrel Health), Meera Iyer (Finance Controller, Kestrel Health), Maya Chen (Northwind Spend)
+
+[00:00:08] Maya: Thanks both for joining. I wanted to look at how month-end close is going across the hospitals.
+[00:00:15] Anil: Better than last year. The cards are working well for the ward supplies.
+[00:00:24] Maya: Good to hear. Meera, how is the finance side?
+[00:00:31] Meera: Mostly fine. The slow part is reporting.
+[00:00:38] Maya: Tell me more.
+[00:00:42] Meera: We export card spends to Excel by hand every week before month-end close.
+[00:00:51] Meera: I pull each hospital separately, then merge them into one sheet for the controller pack.
+[00:01:02] Maya: How long does that take?
+[00:01:06] Meera: Most of a Friday afternoon. Longer at month-end.
+[00:01:14] Anil: And that's the part I care about. Close takes us seven working days right now.
+[00:01:22] Maya: What would you like it to be?
+[00:01:26] Anil: Three. If the numbers were ready on their own, we could get there.
+[00:01:35] Maya: If the spend file arrived on a schedule, already in Excel, would that help?
+[00:01:42] Meera: Yes. That would remove the merging step completely.
+[00:01:49] Meera: Same columns every time, though. Our auditors check the format.
+[00:01:57] Maya: Noted. Anything else blocking a faster close?
+[00:02:03] Anil: Approvals sometimes sit with department heads for days.
+[00:02:10] Maya: We can look at reminders for that. Separate topic.
+[00:02:16] Maya: If we built the scheduled export, who would approve the upgrade?
+[00:02:22] Anil: The CFO signs off anything above ten lakh.
+[00:02:28] Anil: Below that, I can approve it myself.
+[00:02:33] Maya: Would it help if I sent a short note on time saved?
+[00:02:38] Anil: Yes, call me rather than email. I'm slow on email.
+[00:02:44] Meera: Send me the format so I can check it with the auditors.
+[00:02:50] Maya: Will do. Thanks both.

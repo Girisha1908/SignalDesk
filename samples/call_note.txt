@@ -1,0 +1,16 @@
+Call note: Zippy Rides, finance check-in
+Date: 11 Dec 2026
+Attendees: Rohan Mehta (Finance Lead, Zippy Rides), Liam Patel (CSM, Northwind Spend)
+
+Summary
+Rohan is happy with card controls and the receipt reminders. The pain is the weekly expense report: his team rebuilds it by hand for the city managers.
+
+What Rohan said
+- "Our finance team rebuilds the expense report in Excel every Monday. Can it just land in our inbox?"
+- The report goes to the city managers and the CFO; they want the same columns every week.
+- "We'll need cards for two new city teams soon, so the report is only going to get bigger."
+- Asked whether card limits can be set per city team.
+
+Next steps
+- Liam to check with product on scheduled report delivery.
+- Rohan to send the names of the two new city team leads in January.
