@@ -43,10 +43,10 @@ Both URLs reach the same demo workspace. An unknown key gets HTTP 401.
 6. Optional, to see the other features:
    - Paste `samples/transcript.txt` and `samples/email.txt` the same way. They add evidence to the same request instead of creating duplicates (3 accounts, ₹51L ARR).
    - Say **"Process my SignalDesk inbox"**. The seeded Tunebox call adds a 4th account.
-7. Check the customer portal:
-   - On the request page, set **Status** to *Shipped*, write a **Note for customers**, and switch **Visible in customer portal** on.
-   - Preview the email to `ops@zippyrides.demo`, click **Confirm and send**, and open the **Outbox**. Emails are logged, not sent, in demo mode.
-   - In a private window, log in at `<LIVE_URL>/portal/login` as `ops@zippyrides.demo`. The customer sees only Zippy Rides' visible requests (title, status, note, date), with no quotes, no ARR and nothing about other accounts.
+7. Tell the customers by email:
+   - On the request page, set **Status** to *Planned* or *Shipped* and write a **Note for customers** (it goes into the email).
+   - The **Email customers** box previews one email for each contact at every account that asked (here Zippy Rides, Kestrel Health and Lumen Jewels), with the subject and body. Nothing is sent until an admin clicks **Confirm and send**. Claude cannot send emails.
+   - Open the **Outbox** to see each email and its status. On the demo, emails are logged there instead of being delivered; with SMTP settings they are sent for real. Nobody gets the same email twice.
 8. Check **Waiting on us** (best right after **Reset demo data**):
    - Ask Claude **"Which customers are waiting on us for an update?"** It calls `list_waiting` and lists Zippy Rides and Deskhive Coworking, 34 days without an update on "Auto-map GL codes on card spends" (planned).
    - In the app, the Overview card **Customers waiting** shows 2 and the ARR involved (₹33L). Open **Requests → Waiting on us**, click **Send update**, check the preview and click **Confirm and send**. The pairs leave the list, and the emails show in the Outbox.

@@ -20,8 +20,6 @@ SignalDesk has no AI inside. Claude runs in your own Claude account and reaches 
 10. [Architecture](#architecture)
 11. [Run it locally](#run-it-locally)
 12. [Tests](#tests)
-13. [Deploy on Render](#deploy-on-render)
-14. [Troubleshooting](#troubleshooting)
 
 ## Links
 
@@ -78,8 +76,8 @@ The [samples](samples/) folder holds three conversations from three different cu
 2. **Check the evidence.** In the team app, open **Requests > Scheduled Excel export of expense reports**. The quote is marked *Quote verified*. Click **View source** to see it highlighted in the call note.
 3. **Watch duplicates merge.** Paste [`samples/transcript.txt`](samples/transcript.txt) and [`samples/email.txt`](samples/email.txt) the same way. They add evidence to the same request instead of creating new ones: 3 accounts and ₹51L of yearly revenue.
 4. **Process the inbox.** Say "Process my SignalDesk inbox." A queued Tunebox Audio call adds a fourth account.
-5. **Tell the customer.** On the request, set **Status** to *Shipped*, write a **Note for customers**, and turn on **Visible in customer portal**. Preview the email to `ops@zippyrides.demo`, click **Confirm and send**, and open the **Outbox**. In demo mode emails are logged, not sent.
-6. **Be the customer.** In a private window, log in to the portal as `ops@zippyrides.demo`. Zippy Rides sees the request as *Shipped* with your note, and nothing else: no quotes, no revenue, no other customers.
+5. **Email the customers.** On the request, set **Status** to *Planned* or *Shipped* and write a **Note for customers**. The **Email customers** box previews one email per contact at every account that asked (Zippy Rides, Kestrel Health, Lumen Jewels). Nothing is sent until an admin clicks **Confirm and send**; Claude cannot send email.
+6. **Check the Outbox.** Every email is listed with its status. On the demo they are logged instead of delivered; add SMTP settings to send them for real. Nobody gets the same email twice.
 
 ## Using your own transcripts
 
@@ -261,29 +259,3 @@ pytest
 ```
 
 162 tests. They need `TEST_DATABASE_URL` and refuse to run against `DATABASE_URL`. They cover both MCP sign-in methods and every tool, quote checks, duplicate detection, revenue ranking, customer emails (with a fake SMTP server), the inbox and inbound endpoint, Waiting on us, the digest, the website (including a check that no key or password appears on it), every team-app role, every portal privacy rule, and an end-to-end run of the demo.
-
-## Deploy on Render
-
-1. In Render, choose **New > Blueprint** and pick this repository. [`render.yaml`](render.yaml) defines the web service.
-2. Enter the values Render asks for, from your `.env`. Set `BASE_URL` to the Render URL, without a trailing slash.
-3. If you create a plain web service instead of a blueprint, set:
-   - Build command: `pip install -r requirements.txt`
-   - Start command: `alembic upgrade head && python -m scripts.seed --if-empty && uvicorn app.main:app --host 0.0.0.0 --port $PORT --proxy-headers`
-   - `SECRET_KEY`, `PYTHON_VERSION=3.12.8` and `FORWARDED_ALLOW_IPS=*` as environment variables.
-
-The start command migrates the database, seeds the demo only when it is missing, and serves the app. Restarts never wipe data.
-
-To keep the free instance awake, add a monitor (for example UptimeRobot) on `/healthz` every 5 minutes, or set the repository variable `SIGNALDESK_URL` so [`.github/workflows/keepalive.yml`](.github/workflows/keepalive.yml) pings it. The same variable, plus the secret `DIGEST_CRON_TOKEN` (equal to `DEMO_INBOUND_TOKEN`), lets [`.github/workflows/monday-digest.yml`](.github/workflows/monday-digest.yml) send the Monday digest.
-
-## Troubleshooting
-
-| Problem | Fix |
-| --- | --- |
-| Claude says the connector failed or timed out | Open `/healthz` first. A sleeping free instance takes up to 50 seconds to wake, then retry |
-| `401 Unauthorized` on `/mcp` | The key in the URL or the `Authorization` header is wrong |
-| `404` on `/mcp` | The start command must serve `app.main:app`, not `app.main:web` |
-| Claude Code doesn't list SignalDesk | Run `claude mcp list`, add it with `--scope user`, and start a new session |
-| A quote shows *Not in source* | Ask Claude to fix it with the customer's exact words |
-| Claude created a duplicate request | Open either request and use **Merge into this request** |
-| A customer can't see a request | It must be visible in the portal, and one of its quotes must come from that customer's account |
-| Emails show *logged*, not *sent* | Demo mode. Add the `SMTP_*` settings to send real email |
