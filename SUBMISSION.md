@@ -1,11 +1,12 @@
 # SignalDesk: submission
 
-> Placeholders in `<angle brackets>` are filled in after the Render deploy.
+> The workspace key and the demo passwords are shared privately with the submission, not in this public repository.
 
 ## 1. Live application link
 
-- Team app: **<LIVE_URL>/app**
-- Customer portal: **<LIVE_URL>/portal/login**
+- Website: **https://signaldesk-dam8.onrender.com**
+- Team app: **https://signaldesk-dam8.onrender.com/app/login**
+- Customer portal: **https://signaldesk-dam8.onrender.com/portal/login**
 
 ## 2. Test login credentials
 
@@ -13,8 +14,8 @@ Demo accounts only, in the made-up Northwind Spend workspace.
 
 | Role | Where | Email | Password |
 | --- | --- | --- | --- |
-| Team admin | <LIVE_URL>/app/login | `admin@northwind.demo` | `<DEMO_ADMIN_PASSWORD>` |
-| Customer (Zippy Rides) | <LIVE_URL>/portal/login | `ops@zippyrides.demo` | `<DEMO_CUSTOMER_PASSWORD>` |
+| Team admin | https://signaldesk-dam8.onrender.com/app/login | `admin@northwind.demo` | shared privately |
+| Customer (Zippy Rides) | https://signaldesk-dam8.onrender.com/portal/login | `ops@zippyrides.demo` | shared privately |
 
 To start from a clean demo at any time, open **Settings → Reset demo data** as the admin.
 
@@ -22,15 +23,15 @@ To start from a clean demo at any time, open **Settings → Reset demo data** as
 
 | Sign-in option in Claude | Connector URL |
 | --- | --- |
-| **No sign-in** (easiest) | `<LIVE_URL>/mcp/k/<DEMO_WORKSPACE_KEY>` |
-| **API key** | `<LIVE_URL>/mcp`, with API key `<DEMO_WORKSPACE_KEY>` |
+| **No sign-in** (easiest) | `https://signaldesk-dam8.onrender.com/mcp/k/<workspace key>` |
+| **API key** | `https://signaldesk-dam8.onrender.com/mcp`, with API key `<workspace key>` |
 
 Both URLs reach the same demo workspace. An unknown key gets HTTP 401.
 
 ## 4. MCP setup instructions
 
 1. In Claude, open **Settings → Connectors → Add custom connector**.
-2. Name it **SignalDesk**. Paste the **No sign-in** URL from section 3 and choose **No sign-in**. Or paste `<LIVE_URL>/mcp`, choose **API key**, and paste the key. Save.
+2. Name it **SignalDesk**. Paste the **No sign-in** URL from section 3 and choose **No sign-in**. Or paste `https://signaldesk-dam8.onrender.com/mcp`, choose **API key**, and paste the key. Save.
 3. In a new chat, turn the SignalDesk connector on (the tools menu under the message box).
 4. Log in to the team app as the admin. The **Try it in Claude** panel on Overview has the four test prompts with copy buttons and a **Download sample files** link. Paste the contents of [`samples/call_note.txt`](samples/call_note.txt) into Claude and say:
    **"Log the signals from this in SignalDesk"**.
