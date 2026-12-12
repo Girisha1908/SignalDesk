@@ -1,0 +1,507 @@
+<!DOCTYPE html><html lang="en"><head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>SignalDesk — Requests</title>
+  <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+  <script id="tailwind-config">/** @type {import('tailwindcss').Config} */
+globalThis.tailwind = globalThis.tailwind || {};
+globalThis.tailwind.config = {
+  darkMode: 'class',
+  theme: {
+    extend: {
+      colors: {
+        'accent': '#EA580C',
+        'accent-soft': '#FFEDE7',
+        'link': '#2563EB',
+        'evidence': '#8B5CF6',
+        'ink-inverse': '#FFFFFF',
+        'priority-high': '#DCFCE7',
+        'on-priority-high': '#15803D',
+        'priority-medium': '#FEF3C7',
+        'on-priority-medium': '#B45309',
+        'priority-low': '#F5F5F4',
+        'on-priority-low': '#57534E',
+        'light-surface': '#FFFFFF',
+        'light-on-surface': '#1C1917',
+        'light-surface-subtle': '#FAFAF9',
+        'light-on-surface-muted': '#78716C',
+        'light-outline': '#E7E5E4',
+      },
+      borderRadius: {
+        'sm': '4px',
+        'DEFAULT': '8px',
+        'md': '8px',
+        'lg': '12px',
+        'full': '9999px',
+      },
+      spacing: {
+        'gutter-xs': '4px',
+        'gutter-sm': '8px',
+        'gutter-md': '16px',
+        'gutter-lg': '24px',
+        'gutter-xl': '32px',
+        'section': '40px',
+        'page-margin': '40px',
+      },
+      fontFamily: {
+        'headline': ['"Source Serif 4"', 'sans-serif'],
+        'metric': ['"Source Serif 4"', 'sans-serif'],
+        'eyebrow': ['"JetBrains Mono"', 'sans-serif'],
+        'mono': ['"JetBrains Mono"', 'monospace'],
+        'title': ['"Inter"', 'sans-serif'],
+        'body': ['"Inter"', 'sans-serif'],
+        'label': ['"Inter"', 'sans-serif'],
+      },
+      fontSize: {
+        'headline-lg': ['32px', { lineHeight: '40px', letterSpacing: '-0.5px', fontWeight: '400' }],
+        'headline-sm': ['20px', { lineHeight: '28px', letterSpacing: '-0.2px', fontWeight: '500' }],
+        'metric-lg': ['32px', { lineHeight: '36px', letterSpacing: '-0.5px', fontWeight: '400' }],
+        'eyebrow': ['11px', { lineHeight: '16px', letterSpacing: '1.2px', fontWeight: '500' }],
+        'mono-sm': ['12px', { lineHeight: '18px', letterSpacing: '0px', fontWeight: '400' }],
+        'mono-xs': ['11px', { lineHeight: '16px', letterSpacing: '0px', fontWeight: '400' }],
+        'title-md': ['15px', { lineHeight: '22px', letterSpacing: '-0.1px', fontWeight: '600' }],
+        'body-md': ['14px', { lineHeight: '20px', letterSpacing: '0px', fontWeight: '400' }],
+        'body-sm': ['13px', { lineHeight: '18px', letterSpacing: '0px', fontWeight: '400' }],
+        'label-md': ['13px', { lineHeight: '18px', letterSpacing: '0px', fontWeight: '500' }],
+        'label-sm': ['12px', { lineHeight: '16px', letterSpacing: '0px', fontWeight: '500' }],
+      },
+      transitionDuration: {
+        'state-change': '120ms',
+        'surface-enter': '200ms',
+      },
+      transitionDelay: {
+        'state-change': '0ms',
+        'surface-enter': '0ms',
+      },
+      transitionTimingFunction: {
+        'state-change': 'ease-out',
+        'surface-enter': 'cubic-bezier(0.2, 0, 0, 1)',
+      },
+    },
+  },
+};
+if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
+</script>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&amp;family=JetBrains+Mono:wght@400;500&amp;family=Source+Serif+4:opsz,wght@8..60,400;8..60,500&amp;display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=block" rel="stylesheet">
+  <style>.material-symbols-outlined, .material-symbols-rounded, .material-symbols-sharp, .material-icons { display: inline-block; width: 1em; height: 1em; line-height: 1 !important; box-sizing: content-box; overflow: hidden; white-space: nowrap; direction: ltr; vertical-align: middle; }</style>
+</head>
+<body class="bg-light-surface text-light-on-surface font-body antialiased">
+  <div class="min-h-[1024px] flex bg-light-surface" data-stitch-vh="min-h-[1024px]===min-h-screen">
+
+    <!-- Persistent Left Sidebar (240px) -->
+    <aside class="w-60 shrink-0 bg-light-surface-subtle border-r border-light-outline min-h-[1024px] flex flex-col justify-between py-gutter-lg" data-stitch-vh="min-h-[1024px]===min-h-screen">
+      <div class="flex flex-col gap-gutter-lg">
+        <!-- Workspace Header -->
+        <div class="px-gutter-lg flex flex-col gap-gutter-xs">
+          <span data-design-text-token="eyebrow" class="font-eyebrow text-eyebrow uppercase text-light-on-surface-muted">WORKSPACE</span>
+          <div class="flex items-center justify-between gap-gutter-sm">
+            <span data-design-text-token="title-md" class="font-title text-title-md text-light-on-surface">Northwind Spend</span>
+          </div>
+        </div>
+
+        <!-- Primary Navigation -->
+        <nav aria-label="Primary" class="flex flex-col gap-0.5">
+          <a href="#overview" class="flex items-center justify-between pl-gutter-lg pr-gutter-lg py-2 border-l-2 border-transparent text-light-on-surface font-body text-body-md transition-colors duration-state-change ease-state-change hover:bg-light-surface">
+            <span data-design-text-token="body-md">Overview</span>
+          </a>
+
+          <a href="#requests" aria-current="page" class="relative flex items-center justify-between pl-gutter-lg pr-gutter-lg py-2 bg-light-surface border-l-2 border-accent text-accent font-label text-label-md transition-colors duration-state-change ease-state-change">
+            <span data-design-text-token="label-md">Requests</span>
+            <span data-design-text-token="mono-xs" class="font-mono text-mono-xs text-light-on-surface-muted tabular-nums">12</span>
+          </a>
+
+          <a href="#signals" class="flex items-center justify-between pl-gutter-lg pr-gutter-lg py-2 border-l-2 border-transparent text-light-on-surface font-body text-body-md transition-colors duration-state-change ease-state-change hover:bg-light-surface">
+            <span data-design-text-token="body-md">Signals</span>
+            <span data-design-text-token="mono-xs" class="font-mono text-mono-xs text-light-on-surface-muted tabular-nums">9</span>
+          </a>
+
+          <a href="#accounts" class="flex items-center justify-between pl-gutter-lg pr-gutter-lg py-2 border-l-2 border-transparent text-light-on-surface font-body text-body-md transition-colors duration-state-change ease-state-change hover:bg-light-surface">
+            <span data-design-text-token="body-md">Accounts</span>
+            <span data-design-text-token="mono-xs" class="font-mono text-mono-xs text-light-on-surface-muted tabular-nums">5</span>
+          </a>
+
+          <a href="#action-centre" class="flex items-center justify-between pl-gutter-lg pr-gutter-lg py-2 border-l-2 border-transparent text-light-on-surface font-body text-body-md transition-colors duration-state-change ease-state-change hover:bg-light-surface">
+            <span data-design-text-token="body-md">Action Centre</span>
+            <span data-design-text-token="mono-xs" class="font-mono text-mono-xs text-light-on-surface-muted tabular-nums">4</span>
+          </a>
+
+          <a href="#activity" class="flex items-center justify-between pl-gutter-lg pr-gutter-lg py-2 border-l-2 border-transparent text-light-on-surface font-body text-body-md transition-colors duration-state-change ease-state-change hover:bg-light-surface">
+            <span data-design-text-token="body-md">Activity</span>
+          </a>
+
+          <a href="#settings" class="flex items-center justify-between pl-gutter-lg pr-gutter-lg py-2 border-l-2 border-transparent text-light-on-surface font-body text-body-md transition-colors duration-state-change ease-state-change hover:bg-light-surface">
+            <span data-design-text-token="body-md">Settings</span>
+          </a>
+        </nav>
+      </div>
+
+      <!-- Subtle Workspace Footer -->
+      <div class="px-gutter-lg pt-gutter-md border-t border-light-outline flex items-center justify-between">
+        <span data-design-text-token="mono-xs" class="font-mono text-mono-xs text-light-on-surface-muted">SIGNALDESK v2.4</span>
+      </div>
+    </aside>
+
+    <!-- Main Content -->
+    <main class="flex-1 bg-light-surface min-h-[1024px]" data-stitch-vh="min-h-[1024px]===min-h-screen">
+      <div class="max-w-5xl mx-auto px-page-margin py-page-margin flex flex-col gap-gutter-lg">
+
+        <!-- Page Header -->
+        <header class="flex flex-col gap-gutter-xs pb-gutter-lg border-b border-light-outline">
+          <span data-component-id="typography-eyebrow" data-component-type="typography" data-component-variant="eyebrow" data-design-text-token="eyebrow" class="font-eyebrow text-eyebrow uppercase text-light-on-surface-muted">SIGNALDESK · REQUESTS</span>
+          <h1 data-component-id="typography-display" data-component-type="typography" data-component-variant="display" data-design-text-token="headline-lg" class="font-headline text-headline-lg text-light-on-surface text-balance">Every feature request, with the evidence behind it</h1>
+        </header>
+
+        <!-- Top Bar: Status Filter Tabs, Search Box, Primary Button -->
+        <div class="flex flex-wrap items-center justify-between gap-gutter-md">
+          <div class="flex flex-wrap items-center gap-gutter-md">
+            <!-- Status Filter Tabs -->
+            <div role="tablist" aria-label="Filter requests by status" class="inline-flex items-center rounded border border-light-outline bg-light-surface-subtle p-0.5 gap-0.5">
+              <button type="button" role="tab" aria-selected="true" data-status-filter="all" class="rounded-sm px-3 py-1.5 bg-light-surface text-light-on-surface font-label text-label-sm border border-light-outline transition-colors duration-state-change ease-state-change">
+                <span data-design-text-token="label-sm">All</span>
+              </button>
+              <button type="button" role="tab" aria-selected="false" data-status-filter="New" class="rounded-sm px-3 py-1.5 text-light-on-surface-muted font-label text-label-sm border border-transparent transition-colors duration-state-change ease-state-change hover:text-light-on-surface">
+                <span data-design-text-token="label-sm">New</span>
+              </button>
+              <button type="button" role="tab" aria-selected="false" data-status-filter="Planned" class="rounded-sm px-3 py-1.5 text-light-on-surface-muted font-label text-label-sm border border-transparent transition-colors duration-state-change ease-state-change hover:text-light-on-surface">
+                <span data-design-text-token="label-sm">Planned</span>
+              </button>
+              <button type="button" role="tab" aria-selected="false" data-status-filter="Building" class="rounded-sm px-3 py-1.5 text-light-on-surface-muted font-label text-label-sm border border-transparent transition-colors duration-state-change ease-state-change hover:text-light-on-surface">
+                <span data-design-text-token="label-sm">Building</span>
+              </button>
+              <button type="button" role="tab" aria-selected="false" data-status-filter="Shipped" class="rounded-sm px-3 py-1.5 text-light-on-surface-muted font-label text-label-sm border border-transparent transition-colors duration-state-change ease-state-change hover:text-light-on-surface">
+                <span data-design-text-token="label-sm">Shipped</span>
+              </button>
+            </div>
+
+            <!-- Search Box -->
+            <div class="relative">
+              <span class="material-symbols-outlined text-body-md text-light-on-surface-muted absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" aria-hidden="true">search</span>
+              <input id="request-search" type="search" placeholder="Search requests..." aria-label="Search requests" class="w-60 rounded border border-light-outline bg-light-surface pl-9 pr-3 py-1.5 font-body text-body-sm text-light-on-surface placeholder:text-light-on-surface-muted focus:border-accent focus:outline-none focus:ring-0">
+            </div>
+          </div>
+
+          <!-- Primary Action -->
+          <button id="push-all-btn" data-component-id="button-primary" data-component-type="button" data-component-variant="primary" type="button" class="shrink-0 inline-flex items-center justify-center rounded px-gutter-md py-gutter-sm bg-accent text-ink-inverse font-label text-label-md transition-colors duration-state-change ease-state-change hover:opacity-90 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent">
+            <span data-design-text-token="label-md">Push all to portal</span>
+          </button>
+        </div>
+
+        <!-- Requests Table -->
+        <section aria-label="Feature requests table" class="flex flex-col gap-gutter-sm">
+          <div class="bg-light-surface border border-light-outline rounded overflow-x-auto">
+            <table class="w-full text-left border-collapse">
+              <thead>
+                <tr class="border-b border-light-outline bg-light-surface-subtle">
+                  <th scope="col" class="px-gutter-lg py-3 font-eyebrow text-eyebrow uppercase text-light-on-surface-muted">
+                    <span data-design-text-token="eyebrow">Request</span>
+                  </th>
+                  <th scope="col" class="px-gutter-md py-3 font-eyebrow text-eyebrow uppercase text-light-on-surface-muted text-right">
+                    <span data-design-text-token="eyebrow">Accounts</span>
+                  </th>
+                  <th scope="col" class="px-gutter-md py-3 font-eyebrow text-eyebrow uppercase text-light-on-surface-muted text-right">
+                    <span data-design-text-token="eyebrow">Mentions</span>
+                  </th>
+                  <th scope="col" class="px-gutter-md py-3 font-eyebrow text-eyebrow uppercase text-light-on-surface-muted">
+                    <span data-design-text-token="eyebrow">Urgency</span>
+                  </th>
+                  <th scope="col" class="px-gutter-md py-3 font-eyebrow text-eyebrow uppercase text-light-on-surface-muted">
+                    <span data-design-text-token="eyebrow">Status</span>
+                  </th>
+                  <th scope="col" class="px-gutter-md py-3 font-eyebrow text-eyebrow uppercase text-light-on-surface-muted">
+                    <span data-design-text-token="eyebrow">Portal</span>
+                  </th>
+                  <th scope="col" class="px-gutter-lg py-3 font-eyebrow text-eyebrow uppercase text-light-on-surface-muted text-right">
+                    <span data-design-text-token="eyebrow">First mentioned</span>
+                  </th>
+                </tr>
+              </thead>
+              <tbody id="requests-tbody" class="divide-y divide-light-outline">
+                <!-- Row 1 -->
+                <tr data-status="Planned" class="transition-colors duration-state-change ease-state-change hover:bg-light-surface-subtle">
+                  <td class="px-gutter-lg py-gutter-md">
+                    <div class="flex flex-col gap-1.5">
+                      <span data-design-text-token="label-md" class="font-label text-label-md text-light-on-surface">Scheduled Excel export of expense reports</span>
+                      <div class="flex flex-wrap items-center gap-1.5">
+                        <span data-component-id="chip-outline" data-component-type="chip" data-component-variant="outline" class="inline-flex items-center rounded-full border border-light-outline bg-light-surface px-2.5 py-0.5 font-label text-label-sm text-light-on-surface-muted">
+                          <span data-design-text-token="label-sm">reporting</span>
+                        </span>
+                        <span data-component-id="chip-outline" data-component-type="chip" data-component-variant="outline" class="inline-flex items-center rounded-full border border-light-outline bg-light-surface px-2.5 py-0.5 font-label text-label-sm text-light-on-surface-muted">
+                          <span data-design-text-token="label-sm">Scale blocker</span>
+                        </span>
+                      </div>
+                    </div>
+                  </td>
+                  <td class="px-gutter-md py-gutter-md text-right">
+                    <span data-design-text-token="body-md" class="font-body text-body-md text-light-on-surface tabular-nums">5</span>
+                  </td>
+                  <td class="px-gutter-md py-gutter-md text-right">
+                    <span data-design-text-token="body-md" class="font-body text-body-md text-light-on-surface tabular-nums">7</span>
+                  </td>
+                  <td class="px-gutter-md py-gutter-md">
+                    <span data-component-id="badge-high" data-component-type="badge" data-component-variant="success" role="status" class="inline-flex items-center rounded-full bg-priority-high text-on-priority-high px-2.5 py-0.5 font-label text-label-sm">
+                      <span data-design-text-token="label-sm">HIGH</span>
+                    </span>
+                  </td>
+                  <td class="px-gutter-md py-gutter-md">
+                    <span data-component-id="badge-low" data-component-type="badge" data-component-variant="status" role="status" class="inline-flex items-center rounded-full bg-priority-low text-on-priority-low px-2.5 py-0.5 font-label text-label-sm">
+                      <span data-design-text-token="label-sm">Planned</span>
+                    </span>
+                  </td>
+                  <td class="px-gutter-md py-gutter-md">
+                    <button type="button" role="switch" aria-checked="true" aria-label="Toggle portal visibility for Scheduled Excel export of expense reports" class="portal-toggle relative inline-flex h-5 w-9 shrink-0 cursor-pointer items-center rounded-full bg-link transition-colors duration-state-change ease-state-change focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-link">
+                      <span class="pointer-events-none inline-block h-3.5 w-3.5 translate-x-4 rounded-full bg-light-surface transition-transform duration-state-change ease-state-change"></span>
+                    </button>
+                  </td>
+                  <td class="px-gutter-lg py-gutter-md text-right whitespace-nowrap">
+                    <span data-design-text-token="body-sm" class="font-body text-body-sm text-light-on-surface-muted tabular-nums">12 Nov 2026</span>
+                  </td>
+                </tr>
+
+                <!-- Row 2 -->
+                <tr data-status="Building" class="transition-colors duration-state-change ease-state-change hover:bg-light-surface-subtle">
+                  <td class="px-gutter-lg py-gutter-md">
+                    <div class="flex flex-col gap-1.5">
+                      <span data-design-text-token="label-md" class="font-label text-label-md text-light-on-surface">Auto-map GL codes on card spends</span>
+                      <div class="flex flex-wrap items-center gap-1.5">
+                        <span data-component-id="chip-outline" data-component-type="chip" data-component-variant="outline" class="inline-flex items-center rounded-full border border-light-outline bg-light-surface px-2.5 py-0.5 font-label text-label-sm text-light-on-surface-muted">
+                          <span data-design-text-token="label-sm">accounting</span>
+                        </span>
+                        <span data-component-id="chip-outline" data-component-type="chip" data-component-variant="outline" class="inline-flex items-center rounded-full border border-light-outline bg-light-surface px-2.5 py-0.5 font-label text-label-sm text-light-on-surface-muted">
+                          <span data-design-text-token="label-sm">automation</span>
+                        </span>
+                      </div>
+                    </div>
+                  </td>
+                  <td class="px-gutter-md py-gutter-md text-right">
+                    <span data-design-text-token="body-md" class="font-body text-body-md text-light-on-surface tabular-nums">4</span>
+                  </td>
+                  <td class="px-gutter-md py-gutter-md text-right">
+                    <span data-design-text-token="body-md" class="font-body text-body-md text-light-on-surface tabular-nums">4</span>
+                  </td>
+                  <td class="px-gutter-md py-gutter-md">
+                    <span data-component-id="badge-high" data-component-type="badge" data-component-variant="success" role="status" class="inline-flex items-center rounded-full bg-priority-high text-on-priority-high px-2.5 py-0.5 font-label text-label-sm">
+                      <span data-design-text-token="label-sm">HIGH</span>
+                    </span>
+                  </td>
+                  <td class="px-gutter-md py-gutter-md">
+                    <span data-component-id="badge-high" data-component-type="badge" data-component-variant="success" role="status" class="inline-flex items-center rounded-full bg-priority-high text-on-priority-high px-2.5 py-0.5 font-label text-label-sm">
+                      <span data-design-text-token="label-sm">Building</span>
+                    </span>
+                  </td>
+                  <td class="px-gutter-md py-gutter-md">
+                    <button type="button" role="switch" aria-checked="true" aria-label="Toggle portal visibility for Auto-map GL codes on card spends" class="portal-toggle relative inline-flex h-5 w-9 shrink-0 cursor-pointer items-center rounded-full bg-link transition-colors duration-state-change ease-state-change focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-link">
+                      <span class="pointer-events-none inline-block h-3.5 w-3.5 translate-x-4 rounded-full bg-light-surface transition-transform duration-state-change ease-state-change"></span>
+                    </button>
+                  </td>
+                  <td class="px-gutter-lg py-gutter-md text-right whitespace-nowrap">
+                    <span data-design-text-token="body-sm" class="font-body text-body-sm text-light-on-surface-muted tabular-nums">2 Oct 2026</span>
+                  </td>
+                </tr>
+
+                <!-- Row 3 -->
+                <tr data-status="New" class="transition-colors duration-state-change ease-state-change hover:bg-light-surface-subtle">
+                  <td class="px-gutter-lg py-gutter-md">
+                    <div class="flex flex-col gap-1.5">
+                      <span data-design-text-token="label-md" class="font-label text-label-md text-light-on-surface">Slack alerts for declined cards</span>
+                      <div class="flex flex-wrap items-center gap-1.5">
+                        <span data-component-id="chip-outline" data-component-type="chip" data-component-variant="outline" class="inline-flex items-center rounded-full border border-light-outline bg-light-surface px-2.5 py-0.5 font-label text-label-sm text-light-on-surface-muted">
+                          <span data-design-text-token="label-sm">integrations</span>
+                        </span>
+                        <span data-component-id="chip-outline" data-component-type="chip" data-component-variant="outline" class="inline-flex items-center rounded-full border border-light-outline bg-light-surface px-2.5 py-0.5 font-label text-label-sm text-light-on-surface-muted">
+                          <span data-design-text-token="label-sm">alerts</span>
+                        </span>
+                      </div>
+                    </div>
+                  </td>
+                  <td class="px-gutter-md py-gutter-md text-right">
+                    <span data-design-text-token="body-md" class="font-body text-body-md text-light-on-surface tabular-nums">3</span>
+                  </td>
+                  <td class="px-gutter-md py-gutter-md text-right">
+                    <span data-design-text-token="body-md" class="font-body text-body-md text-light-on-surface tabular-nums">5</span>
+                  </td>
+                  <td class="px-gutter-md py-gutter-md">
+                    <span data-component-id="badge-medium" data-component-type="badge" data-component-variant="warning" role="status" class="inline-flex items-center rounded-full bg-priority-medium text-on-priority-medium px-2.5 py-0.5 font-label text-label-sm">
+                      <span data-design-text-token="label-sm">MEDIUM</span>
+                    </span>
+                  </td>
+                  <td class="px-gutter-md py-gutter-md">
+                    <span data-component-id="badge-medium" data-component-type="badge" data-component-variant="warning" role="status" class="inline-flex items-center rounded-full bg-priority-medium text-on-priority-medium px-2.5 py-0.5 font-label text-label-sm">
+                      <span data-design-text-token="label-sm">New</span>
+                    </span>
+                  </td>
+                  <td class="px-gutter-md py-gutter-md">
+                    <button type="button" role="switch" aria-checked="false" aria-label="Toggle portal visibility for Slack alerts for declined cards" class="portal-toggle relative inline-flex h-5 w-9 shrink-0 cursor-pointer items-center rounded-full bg-light-outline transition-colors duration-state-change ease-state-change focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-link">
+                      <span class="pointer-events-none inline-block h-3.5 w-3.5 translate-x-1 rounded-full bg-light-surface transition-transform duration-state-change ease-state-change"></span>
+                    </button>
+                  </td>
+                  <td class="px-gutter-lg py-gutter-md text-right whitespace-nowrap">
+                    <span data-design-text-token="body-sm" class="font-body text-body-sm text-light-on-surface-muted tabular-nums">20 Nov 2026</span>
+                  </td>
+                </tr>
+
+                <!-- Row 4 -->
+                <tr data-status="New" class="transition-colors duration-state-change ease-state-change hover:bg-light-surface-subtle">
+                  <td class="px-gutter-lg py-gutter-md">
+                    <div class="flex flex-col gap-1.5">
+                      <span data-design-text-token="label-md" class="font-label text-label-md text-light-on-surface">Per-diem rules by city</span>
+                      <div class="flex flex-wrap items-center gap-1.5">
+                        <span data-component-id="chip-outline" data-component-type="chip" data-component-variant="outline" class="inline-flex items-center rounded-full border border-light-outline bg-light-surface px-2.5 py-0.5 font-label text-label-sm text-light-on-surface-muted">
+                          <span data-design-text-token="label-sm">policy</span>
+                        </span>
+                        <span data-component-id="chip-outline" data-component-type="chip" data-component-variant="outline" class="inline-flex items-center rounded-full border border-light-outline bg-light-surface px-2.5 py-0.5 font-label text-label-sm text-light-on-surface-muted">
+                          <span data-design-text-token="label-sm">travel</span>
+                        </span>
+                      </div>
+                    </div>
+                  </td>
+                  <td class="px-gutter-md py-gutter-md text-right">
+                    <span data-design-text-token="body-md" class="font-body text-body-md text-light-on-surface tabular-nums">2</span>
+                  </td>
+                  <td class="px-gutter-md py-gutter-md text-right">
+                    <span data-design-text-token="body-md" class="font-body text-body-md text-light-on-surface tabular-nums">2</span>
+                  </td>
+                  <td class="px-gutter-md py-gutter-md">
+                    <span data-component-id="badge-medium" data-component-type="badge" data-component-variant="warning" role="status" class="inline-flex items-center rounded-full bg-priority-medium text-on-priority-medium px-2.5 py-0.5 font-label text-label-sm">
+                      <span data-design-text-token="label-sm">MEDIUM</span>
+                    </span>
+                  </td>
+                  <td class="px-gutter-md py-gutter-md">
+                    <span data-component-id="badge-medium" data-component-type="badge" data-component-variant="warning" role="status" class="inline-flex items-center rounded-full bg-priority-medium text-on-priority-medium px-2.5 py-0.5 font-label text-label-sm">
+                      <span data-design-text-token="label-sm">New</span>
+                    </span>
+                  </td>
+                  <td class="px-gutter-md py-gutter-md">
+                    <button type="button" role="switch" aria-checked="false" aria-label="Toggle portal visibility for Per-diem rules by city" class="portal-toggle relative inline-flex h-5 w-9 shrink-0 cursor-pointer items-center rounded-full bg-light-outline transition-colors duration-state-change ease-state-change focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-link">
+                      <span class="pointer-events-none inline-block h-3.5 w-3.5 translate-x-1 rounded-full bg-light-surface transition-transform duration-state-change ease-state-change"></span>
+                    </button>
+                  </td>
+                  <td class="px-gutter-lg py-gutter-md text-right whitespace-nowrap">
+                    <span data-design-text-token="body-sm" class="font-body text-body-sm text-light-on-surface-muted tabular-nums">28 Nov 2026</span>
+                  </td>
+                </tr>
+
+                <!-- Row 5 -->
+                <tr data-status="New" class="transition-colors duration-state-change ease-state-change hover:bg-light-surface-subtle">
+                  <td class="px-gutter-lg py-gutter-md">
+                    <div class="flex flex-col gap-1.5">
+                      <span data-design-text-token="label-md" class="font-label text-label-md text-light-on-surface">Audit log export</span>
+                      <div class="flex flex-wrap items-center gap-1.5">
+                        <span data-component-id="chip-outline" data-component-type="chip" data-component-variant="outline" class="inline-flex items-center rounded-full border border-light-outline bg-light-surface px-2.5 py-0.5 font-label text-label-sm text-light-on-surface-muted">
+                          <span data-design-text-token="label-sm">audit</span>
+                        </span>
+                        <span data-component-id="chip-outline" data-component-type="chip" data-component-variant="outline" class="inline-flex items-center rounded-full border border-light-outline bg-light-surface px-2.5 py-0.5 font-label text-label-sm text-light-on-surface-muted">
+                          <span data-design-text-token="label-sm">accounting</span>
+                        </span>
+                      </div>
+                    </div>
+                  </td>
+                  <td class="px-gutter-md py-gutter-md text-right">
+                    <span data-design-text-token="body-md" class="font-body text-body-md text-light-on-surface tabular-nums">1</span>
+                  </td>
+                  <td class="px-gutter-md py-gutter-md text-right">
+                    <span data-design-text-token="body-md" class="font-body text-body-md text-light-on-surface tabular-nums">1</span>
+                  </td>
+                  <td class="px-gutter-md py-gutter-md">
+                    <span data-component-id="badge-low" data-component-type="badge" data-component-variant="status" role="status" class="inline-flex items-center rounded-full bg-priority-low text-on-priority-low px-2.5 py-0.5 font-label text-label-sm">
+                      <span data-design-text-token="label-sm">LOW</span>
+                    </span>
+                  </td>
+                  <td class="px-gutter-md py-gutter-md">
+                    <span data-component-id="badge-medium" data-component-type="badge" data-component-variant="warning" role="status" class="inline-flex items-center rounded-full bg-priority-medium text-on-priority-medium px-2.5 py-0.5 font-label text-label-sm">
+                      <span data-design-text-token="label-sm">New</span>
+                    </span>
+                  </td>
+                  <td class="px-gutter-md py-gutter-md">
+                    <button type="button" role="switch" aria-checked="false" aria-label="Toggle portal visibility for Audit log export" class="portal-toggle relative inline-flex h-5 w-9 shrink-0 cursor-pointer items-center rounded-full bg-light-outline transition-colors duration-state-change ease-state-change focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-link">
+                      <span class="pointer-events-none inline-block h-3.5 w-3.5 translate-x-1 rounded-full bg-light-surface transition-transform duration-state-change ease-state-change"></span>
+                    </button>
+                  </td>
+                  <td class="px-gutter-lg py-gutter-md text-right whitespace-nowrap">
+                    <span data-design-text-token="body-sm" class="font-body text-body-sm text-light-on-surface-muted tabular-nums">5 Dec 2026</span>
+                  </td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+
+          <!-- Muted Caption -->
+          <p id="portal-caption" data-design-text-token="body-sm" class="font-body text-body-sm text-light-on-surface-muted tabular-nums">
+            Customer portal: 2 of 12 requests visible to customers
+          </p>
+        </section>
+
+      </div>
+    </main>
+  </div>
+
+  <script>
+    (function () {
+      const tabs = document.querySelectorAll('[data-status-filter]');
+      const rows = document.querySelectorAll('#requests-tbody tr');
+      const searchInput = document.getElementById('request-search');
+      const toggles = document.querySelectorAll('.portal-toggle');
+      const caption = document.getElementById('portal-caption');
+      const pushAllBtn = document.getElementById('push-all-btn');
+      let activeStatus = 'all';
+
+      function filterRows() {
+        const query = (searchInput.value || '').trim().toLowerCase();
+        rows.forEach((row) => {
+          const status = row.getAttribute('data-status');
+          const text = row.textContent.toLowerCase();
+          const statusMatch = activeStatus === 'all' || status === activeStatus;
+          const queryMatch = !query || text.includes(query);
+          row.classList.toggle('hidden', !(statusMatch && queryMatch));
+        });
+      }
+
+      tabs.forEach((tab) => {
+        tab.addEventListener('click', () => {
+          activeStatus = tab.getAttribute('data-status-filter');
+          tabs.forEach((t) => {
+            const isSelected = t === tab;
+            t.setAttribute('aria-selected', String(isSelected));
+            t.classList.toggle('bg-light-surface', isSelected);
+            t.classList.toggle('text-light-on-surface', isSelected);
+            t.classList.toggle('border-light-outline', isSelected);
+            t.classList.toggle('text-light-on-surface-muted', !isSelected);
+            t.classList.toggle('border-transparent', !isSelected);
+          });
+          filterRows();
+        });
+      });
+
+      searchInput.addEventListener('input', filterRows);
+
+      function updatePortalCount() {
+        const onCount = Array.from(toggles).filter((t) => t.getAttribute('aria-checked') === 'true').length;
+        caption.textContent = `Customer portal: ${onCount} of 12 requests visible to customers`;
+      }
+
+      function setToggleState(btn, checked) {
+        btn.setAttribute('aria-checked', String(checked));
+        btn.classList.toggle('bg-link', checked);
+        btn.classList.toggle('bg-light-outline', !checked);
+        const knob = btn.querySelector('span');
+        knob.classList.toggle('translate-x-4', checked);
+        knob.classList.toggle('translate-x-1', !checked);
+      }
+
+      toggles.forEach((btn) => {
+        btn.addEventListener('click', () => {
+          const next = btn.getAttribute('aria-checked') !== 'true';
+          setToggleState(btn, next);
+          updatePortalCount();
+        });
+      });
+
+      pushAllBtn.addEventListener('click', () => {
+        toggles.forEach((btn) => setToggleState(btn, true));
+        updatePortalCount();
+      });
+    })();
+  </script>
+
+
+</body></html>

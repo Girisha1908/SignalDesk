@@ -1,0 +1,28 @@
+# Sends the Monday digest every Monday at 09:00 IST (03:30 UTC) by calling
+# POST /cron/digest/<token>. Running it twice in a week sends nothing new.
+#
+# Setup: GitHub repo > Settings > Secrets and variables > Actions
+# - Variables: SIGNALDESK_URL = https://<your-app>.onrender.com (also used by keepalive.yml)
+# - Secrets:   DIGEST_CRON_TOKEN = the same value as DEMO_INBOUND_TOKEN on Render
+name: Monday digest
+
+on:
+  schedule:
+    - cron: "30 3 * * 1"
+  workflow_dispatch:
+
+jobs:
+  send:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: POST /cron/digest
+        env:
+          SIGNALDESK_URL: ${{ vars.SIGNALDESK_URL }}
+          DIGEST_CRON_TOKEN: ${{ secrets.DIGEST_CRON_TOKEN }}
+        run: |
+          if [ -z "$SIGNALDESK_URL" ] || [ -z "$DIGEST_CRON_TOKEN" ]; then
+            echo "Set the SIGNALDESK_URL variable and the DIGEST_CRON_TOKEN secret first."
+            exit 0
+          fi
+          curl -fsS --max-time 120 --retry 2 -X POST "$SIGNALDESK_URL/cron/digest/$DIGEST_CRON_TOKEN"

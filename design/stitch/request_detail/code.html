@@ -1,0 +1,474 @@
+<!DOCTYPE html><html lang="en"><head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>SignalDesk — Scheduled Excel export of expense reports</title>
+  <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+  <script id="tailwind-config">/** @type {import('tailwindcss').Config} */
+globalThis.tailwind = globalThis.tailwind || {};
+globalThis.tailwind.config = {
+  darkMode: 'class',
+  theme: {
+    extend: {
+      colors: {
+        'accent': '#EA580C',
+        'accent-soft': '#FFEDE7',
+        'link': '#2563EB',
+        'evidence': '#8B5CF6',
+        'ink-inverse': '#FFFFFF',
+        'priority-high': '#DCFCE7',
+        'on-priority-high': '#15803D',
+        'priority-medium': '#FEF3C7',
+        'on-priority-medium': '#B45309',
+        'priority-low': '#F5F5F4',
+        'on-priority-low': '#57534E',
+        'light-surface': '#FFFFFF',
+        'light-on-surface': '#1C1917',
+        'light-surface-subtle': '#FAFAF9',
+        'light-on-surface-muted': '#78716C',
+        'light-outline': '#E7E5E4',
+      },
+      borderRadius: {
+        'sm': '4px',
+        'DEFAULT': '8px',
+        'md': '8px',
+        'lg': '12px',
+        'full': '9999px',
+      },
+      spacing: {
+        'gutter-xs': '4px',
+        'gutter-sm': '8px',
+        'gutter-md': '16px',
+        'gutter-lg': '24px',
+        'gutter-xl': '32px',
+        'section': '40px',
+        'page-margin': '40px',
+      },
+      fontFamily: {
+        'headline': ['"Source Serif 4"', 'sans-serif'],
+        'metric': ['"Source Serif 4"', 'sans-serif'],
+        'eyebrow': ['"JetBrains Mono"', 'sans-serif'],
+        'mono': ['"JetBrains Mono"', 'monospace'],
+        'title': ['"Inter"', 'sans-serif'],
+        'body': ['"Inter"', 'sans-serif'],
+        'label': ['"Inter"', 'sans-serif'],
+      },
+      fontSize: {
+        'headline-lg': ['32px', { lineHeight: '40px', letterSpacing: '-0.5px', fontWeight: '400' }],
+        'headline-sm': ['20px', { lineHeight: '28px', letterSpacing: '-0.2px', fontWeight: '500' }],
+        'metric-lg': ['32px', { lineHeight: '36px', letterSpacing: '-0.5px', fontWeight: '400' }],
+        'eyebrow': ['11px', { lineHeight: '16px', letterSpacing: '1.2px', fontWeight: '500' }],
+        'mono-sm': ['12px', { lineHeight: '18px', letterSpacing: '0px', fontWeight: '400' }],
+        'mono-xs': ['11px', { lineHeight: '16px', letterSpacing: '0px', fontWeight: '400' }],
+        'title-md': ['15px', { lineHeight: '22px', letterSpacing: '-0.1px', fontWeight: '600' }],
+        'body-md': ['14px', { lineHeight: '20px', letterSpacing: '0px', fontWeight: '400' }],
+        'body-sm': ['13px', { lineHeight: '18px', letterSpacing: '0px', fontWeight: '400' }],
+        'label-md': ['13px', { lineHeight: '18px', letterSpacing: '0px', fontWeight: '500' }],
+        'label-sm': ['12px', { lineHeight: '16px', letterSpacing: '0px', fontWeight: '500' }],
+      },
+      transitionDuration: {
+        'state-change': '120ms',
+        'surface-enter': '200ms',
+      },
+      transitionDelay: {
+        'state-change': '0ms',
+        'surface-enter': '0ms',
+      },
+      transitionTimingFunction: {
+        'state-change': 'ease-out',
+        'surface-enter': 'cubic-bezier(0.2, 0, 0, 1)',
+      },
+    },
+  },
+};
+if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
+</script>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&amp;family=JetBrains+Mono:wght@400;500&amp;family=Source+Serif+4:opsz,wght@8..60,400;8..60,500&amp;display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=block" rel="stylesheet">
+  <style>.material-symbols-outlined, .material-symbols-rounded, .material-symbols-sharp, .material-icons { display: inline-block; width: 1em; height: 1em; line-height: 1 !important; box-sizing: content-box; overflow: hidden; white-space: nowrap; direction: ltr; vertical-align: middle; }</style>
+</head>
+<body class="bg-light-surface text-light-on-surface font-body antialiased">
+  <div class="min-h-[1024px] flex bg-light-surface" data-stitch-vh="min-h-[1024px]===min-h-screen">
+
+    <!-- Persistent Left Sidebar (240px) -->
+    <aside class="w-60 shrink-0 bg-light-surface-subtle border-r border-light-outline min-h-[1024px] flex flex-col justify-between py-gutter-lg" data-stitch-vh="min-h-[1024px]===min-h-screen">
+      <div class="flex flex-col gap-gutter-lg">
+        <!-- Workspace Header -->
+        <div class="px-gutter-lg flex flex-col gap-gutter-xs">
+          <span data-design-text-token="eyebrow" class="font-eyebrow text-eyebrow uppercase text-light-on-surface-muted">WORKSPACE</span>
+          <div class="flex items-center justify-between gap-gutter-sm">
+            <span data-design-text-token="title-md" class="font-title text-title-md text-light-on-surface">Northwind Spend</span>
+          </div>
+        </div>
+
+        <!-- Primary Navigation -->
+        <nav aria-label="Primary" class="flex flex-col gap-0.5">
+          <a href="#overview" class="flex items-center justify-between pl-gutter-lg pr-gutter-lg py-2 border-l-2 border-transparent text-light-on-surface font-body text-body-md transition-colors duration-state-change ease-state-change hover:bg-light-surface">
+            <span data-design-text-token="body-md">Overview</span>
+          </a>
+
+          <a href="#requests" aria-current="page" class="relative flex items-center justify-between pl-gutter-lg pr-gutter-lg py-2 bg-light-surface border-l-2 border-accent text-accent font-label text-label-md transition-colors duration-state-change ease-state-change">
+            <span data-design-text-token="label-md">Requests</span>
+            <span data-design-text-token="mono-xs" class="font-mono text-mono-xs text-light-on-surface-muted tabular-nums">12</span>
+          </a>
+
+          <a href="#signals" class="flex items-center justify-between pl-gutter-lg pr-gutter-lg py-2 border-l-2 border-transparent text-light-on-surface font-body text-body-md transition-colors duration-state-change ease-state-change hover:bg-light-surface">
+            <span data-design-text-token="body-md">Signals</span>
+            <span data-design-text-token="mono-xs" class="font-mono text-mono-xs text-light-on-surface-muted tabular-nums">9</span>
+          </a>
+
+          <a href="#accounts" class="flex items-center justify-between pl-gutter-lg pr-gutter-lg py-2 border-l-2 border-transparent text-light-on-surface font-body text-body-md transition-colors duration-state-change ease-state-change hover:bg-light-surface">
+            <span data-design-text-token="body-md">Accounts</span>
+            <span data-design-text-token="mono-xs" class="font-mono text-mono-xs text-light-on-surface-muted tabular-nums">5</span>
+          </a>
+
+          <a href="#action-centre" class="flex items-center justify-between pl-gutter-lg pr-gutter-lg py-2 border-l-2 border-transparent text-light-on-surface font-body text-body-md transition-colors duration-state-change ease-state-change hover:bg-light-surface">
+            <span data-design-text-token="body-md">Action Centre</span>
+            <span data-design-text-token="mono-xs" class="font-mono text-mono-xs text-light-on-surface-muted tabular-nums">4</span>
+          </a>
+
+          <a href="#activity" class="flex items-center justify-between pl-gutter-lg pr-gutter-lg py-2 border-l-2 border-transparent text-light-on-surface font-body text-body-md transition-colors duration-state-change ease-state-change hover:bg-light-surface">
+            <span data-design-text-token="body-md">Activity</span>
+          </a>
+
+          <a href="#settings" class="flex items-center justify-between pl-gutter-lg pr-gutter-lg py-2 border-l-2 border-transparent text-light-on-surface font-body text-body-md transition-colors duration-state-change ease-state-change hover:bg-light-surface">
+            <span data-design-text-token="body-md">Settings</span>
+          </a>
+        </nav>
+      </div>
+
+      <!-- Subtle Workspace Footer -->
+      <div class="px-gutter-lg pt-gutter-md border-t border-light-outline flex items-center justify-between">
+        <span data-design-text-token="mono-xs" class="font-mono text-mono-xs text-light-on-surface-muted">SIGNALDESK v2.4</span>
+      </div>
+    </aside>
+
+    <!-- Main Content -->
+    <main class="flex-1 bg-light-surface min-h-[1024px]" data-stitch-vh="min-h-[1024px]===min-h-screen">
+      <div class="max-w-6xl mx-auto px-gutter-xl py-gutter-xl flex flex-col gap-gutter-lg">
+
+        <!-- Page Header -->
+        <header class="flex flex-col gap-gutter-xs pb-gutter-md border-b border-light-outline">
+          <span data-component-id="typography-eyebrow" data-component-type="typography" data-component-variant="eyebrow" data-design-text-token="eyebrow" class="font-eyebrow text-eyebrow uppercase text-light-on-surface-muted">SIGNALDESK · REQUESTS · DETAIL</span>
+          <h1 data-component-id="typography-display" data-component-type="typography" data-component-variant="display" data-design-text-token="headline-lg" class="font-headline text-headline-lg text-light-on-surface text-balance">Scheduled Excel export of expense reports</h1>
+        </header>
+
+        <!-- Three Columns: Editable Request Card | Evidence (Gradient) | Narrow Right Sidebar -->
+        <div class="grid grid-cols-1 lg:grid-cols-12 gap-gutter-md items-start">
+
+          <!-- LEFT COLUMN: Editable Request Card -->
+          <section aria-label="Request details" class="lg:col-span-4 bg-light-surface border border-light-outline rounded p-gutter-lg flex flex-col gap-gutter-md">
+            <!-- Card Title Row -->
+            <div class="flex items-center justify-between gap-gutter-sm">
+              <div class="flex items-center gap-gutter-sm min-w-0">
+                <span class="w-7 h-7 shrink-0 rounded bg-accent-soft text-accent inline-flex items-center justify-center" aria-hidden="true">
+                  <span class="material-symbols-outlined text-body-md">chat_bubble</span>
+                </span>
+                <h2 data-design-text-token="title-md" class="font-title text-title-md text-light-on-surface">Scheduled Excel export of expense reports</h2>
+              </div>
+              <button type="button" aria-label="Edit request title" class="shrink-0 w-7 h-7 rounded inline-flex items-center justify-center text-light-on-surface-muted hover:bg-light-surface-subtle hover:text-light-on-surface transition-colors duration-state-change ease-state-change">
+                <span class="material-symbols-outlined text-body-md" aria-hidden="true">edit</span>
+              </button>
+            </div>
+
+            <!-- Portal Toggle Row -->
+            <div class="flex items-center justify-between gap-gutter-md py-gutter-sm border-y border-light-outline">
+              <div class="flex flex-col">
+                <span data-design-text-token="label-md" class="font-label text-label-md text-light-on-surface">Visible in customer portal</span>
+                <span data-design-text-token="body-sm" class="font-body text-body-sm text-light-on-surface-muted">Shown to customers whose accounts raised it</span>
+              </div>
+              <button id="detail-portal-toggle" type="button" role="switch" aria-checked="true" aria-label="Visible in customer portal" class="relative inline-flex h-5 w-9 shrink-0 cursor-pointer items-center rounded-full bg-link transition-colors duration-state-change ease-state-change focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-link">
+                <span class="pointer-events-none inline-block h-3.5 w-3.5 translate-x-4 rounded-full bg-light-surface transition-transform duration-state-change ease-state-change"></span>
+              </button>
+            </div>
+
+            <!-- Chips Row -->
+            <div class="flex flex-wrap items-center gap-1.5">
+              <span data-component-id="badge-high" data-component-type="badge" data-component-variant="success" role="status" class="inline-flex items-center rounded-full bg-priority-high text-on-priority-high px-2.5 py-0.5 font-label text-label-sm">
+                <span data-design-text-token="label-sm">HIGH</span>
+              </span>
+              <span data-component-id="chip-outline" data-component-type="chip" data-component-variant="outline" class="inline-flex items-center rounded-full border border-light-outline bg-light-surface px-2.5 py-0.5 font-label text-label-sm text-light-on-surface-muted">
+                <span data-design-text-token="label-sm">reporting</span>
+              </span>
+              <span data-component-id="chip-outline" data-component-type="chip" data-component-variant="outline" class="inline-flex items-center rounded-full border border-light-outline bg-light-surface px-2.5 py-0.5 font-label text-label-sm text-light-on-surface-muted">
+                <span data-design-text-token="label-sm">Scale blocker</span>
+              </span>
+              <span data-component-id="chip-outline" data-component-type="chip" data-component-variant="outline" class="inline-flex items-center rounded-full border border-light-outline bg-light-surface px-2.5 py-0.5 font-label text-label-sm text-light-on-surface-muted">
+                <span data-design-text-token="label-sm">Mentioned 7x</span>
+              </span>
+            </div>
+
+            <!-- Description -->
+            <div class="flex flex-col gap-1">
+              <div class="flex items-center gap-1.5 text-light-on-surface-muted">
+                <span class="material-symbols-outlined text-body-sm" aria-hidden="true">description</span>
+                <span data-design-text-token="label-sm" class="font-label text-label-sm">Description</span>
+              </div>
+              <p data-design-text-token="body-sm" class="font-body text-body-sm text-light-on-surface">
+                Send the expense report to a list of people as an Excel file on a schedule.
+              </p>
+            </div>
+
+            <!-- Why they need it -->
+            <div class="flex flex-col gap-1">
+              <span data-design-text-token="label-sm" class="font-label text-label-sm text-light-on-surface-muted">Why they need it</span>
+              <p data-design-text-token="body-sm" class="font-body text-body-sm text-light-on-surface">
+                Finance teams rebuild the expense report in Excel every week by hand before month-end close.
+              </p>
+            </div>
+
+            <!-- Impact assessment -->
+            <div class="flex flex-col gap-2 pt-gutter-sm border-t border-light-outline">
+              <span data-design-text-token="label-sm" class="font-label text-label-sm text-light-on-surface-muted">Impact assessment</span>
+
+              <div class="flex items-center justify-between gap-gutter-sm">
+                <span data-design-text-token="body-sm" class="font-body text-body-sm text-light-on-surface-muted">Urgency</span>
+                <span data-component-id="badge-high" data-component-type="badge" data-component-variant="success" role="status" class="inline-flex items-center rounded-full bg-priority-high text-on-priority-high px-2.5 py-0.5 font-label text-label-sm">
+                  <span data-design-text-token="label-sm">HIGH</span>
+                </span>
+              </div>
+
+              <div class="flex items-center justify-between gap-gutter-sm">
+                <span data-design-text-token="body-sm" class="font-body text-body-sm text-light-on-surface-muted">Classification</span>
+                <span data-component-id="chip-outline" data-component-type="chip" data-component-variant="outline" class="inline-flex items-center rounded-full border border-light-outline bg-light-surface px-2.5 py-0.5 font-label text-label-sm text-light-on-surface-muted">
+                  <span data-design-text-token="label-sm">Scale blocker</span>
+                </span>
+              </div>
+
+              <div class="flex items-center justify-between gap-gutter-sm">
+                <span data-design-text-token="body-sm" class="font-body text-body-sm text-light-on-surface-muted">Impact type</span>
+                <span data-design-text-token="label-sm" class="font-label text-label-sm text-light-on-surface">Expansion blocker</span>
+              </div>
+
+              <div class="flex items-center justify-between gap-gutter-sm">
+                <label for="status-select" data-design-text-token="body-sm" class="font-body text-body-sm text-light-on-surface-muted">Status</label>
+                <select id="status-select" class="rounded border border-light-outline bg-light-surface py-1 pl-2.5 pr-7 font-label text-label-sm text-light-on-surface focus:border-accent focus:outline-none focus:ring-0">
+                  <option value="New">New</option>
+                  <option value="Planned" selected>Planned</option>
+                  <option value="Building">Building</option>
+                  <option value="Shipped">Shipped</option>
+                </select>
+              </div>
+            </div>
+
+            <!-- Note for customers -->
+            <div class="flex flex-col gap-1.5 pt-gutter-sm border-t border-light-outline">
+              <label for="customer-note" data-design-text-token="label-sm" class="font-label text-label-sm text-light-on-surface-muted">Note for customers</label>
+              <textarea id="customer-note" rows="2" class="w-full rounded border border-light-outline bg-light-surface px-3 py-2 font-body text-body-sm text-light-on-surface focus:border-accent focus:outline-none focus:ring-0">Planned for January. We&#39;ll email you when it ships.</textarea>
+            </div>
+          </section>
+
+          <!-- MIDDLE COLUMN: Evidence with soft lavender-to-peach gradient -->
+          <section aria-label="Customer evidence" class="lg:col-span-5 border border-light-outline rounded p-gutter-lg bg-gradient-to-br from-evidence/5 via-light-surface to-accent-soft/60 flex flex-col gap-gutter-md">
+            <!-- Tabs -->
+            <div role="tablist" aria-label="Evidence views" class="flex items-center gap-gutter-lg border-b border-light-outline">
+              <button type="button" role="tab" aria-selected="true" data-evidence-tab="evidence" class="pb-2.5 border-b-2 border-accent font-label text-label-md text-light-on-surface transition-colors duration-state-change ease-state-change">
+                <span data-design-text-token="label-md">Evidence (7)</span>
+              </button>
+              <button type="button" role="tab" aria-selected="false" data-evidence-tab="summary" class="pb-2.5 border-b-2 border-transparent font-label text-label-md text-light-on-surface-muted hover:text-light-on-surface transition-colors duration-state-change ease-state-change">
+                <span data-design-text-token="label-md">Claude summary</span>
+              </button>
+            </div>
+
+            <!-- Evidence List -->
+            <div id="panel-evidence" class="flex flex-col gap-3">
+              <!-- Evidence 1 -->
+              <article class="bg-light-surface border border-light-outline rounded p-gutter-md flex flex-col gap-2">
+                <div class="flex items-center justify-between gap-gutter-sm">
+                  <div class="flex items-center gap-2 min-w-0">
+                    <span class="inline-flex items-center justify-center w-6 h-6 shrink-0 rounded-full bg-evidence text-ink-inverse font-label text-label-sm">
+                      <span data-design-text-token="label-sm">ZR</span>
+                    </span>
+                    <span data-design-text-token="label-md" class="font-label text-label-md text-light-on-surface">Zippy Rides</span>
+                    <span data-design-text-token="body-sm" class="font-body text-body-sm text-light-on-surface-muted">2 days ago</span>
+                  </div>
+                  <span data-component-id="chip-outline" data-component-type="chip" data-component-variant="outline" class="shrink-0 inline-flex items-center rounded-full border border-light-outline bg-light-surface px-2.5 py-0.5 font-label text-label-sm text-light-on-surface-muted">
+                    <span data-design-text-token="label-sm">call</span>
+                  </span>
+                </div>
+                <p data-design-text-token="body-sm" class="font-body text-body-sm italic text-light-on-surface">
+                  &#34;Our finance team rebuilds the expense report in Excel every Monday. Can it just land in our inbox?&#34;
+                </p>
+                <div class="flex items-center justify-end gap-3">
+                  <a href="#source-1" data-design-text-token="label-sm" class="font-label text-label-sm text-link hover:underline">View source</a>
+                  <a href="#edit-1" data-design-text-token="label-sm" class="font-label text-label-sm text-link hover:underline">Edit</a>
+                </div>
+              </article>
+
+              <!-- Evidence 2 -->
+              <article class="bg-light-surface border border-light-outline rounded p-gutter-md flex flex-col gap-2">
+                <div class="flex items-center justify-between gap-gutter-sm">
+                  <div class="flex items-center gap-2 min-w-0">
+                    <span class="inline-flex items-center justify-center w-6 h-6 shrink-0 rounded-full bg-evidence text-ink-inverse font-label text-label-sm">
+                      <span data-design-text-token="label-sm">KH</span>
+                    </span>
+                    <span data-design-text-token="label-md" class="font-label text-label-md text-light-on-surface">Kestrel Health</span>
+                    <span data-design-text-token="body-sm" class="font-body text-body-sm text-light-on-surface-muted">2 days ago</span>
+                  </div>
+                  <span data-component-id="chip-outline" data-component-type="chip" data-component-variant="outline" class="shrink-0 inline-flex items-center rounded-full border border-light-outline bg-light-surface px-2.5 py-0.5 font-label text-label-sm text-light-on-surface-muted">
+                    <span data-design-text-token="label-sm">transcript</span>
+                  </span>
+                </div>
+                <p data-design-text-token="body-sm" class="font-body text-body-sm italic text-light-on-surface">
+                  &#34;We export card spends to Excel by hand every week before month-end close.&#34;
+                </p>
+                <div class="flex items-center justify-end gap-3">
+                  <a href="#source-2" data-design-text-token="label-sm" class="font-label text-label-sm text-link hover:underline">View source</a>
+                  <a href="#edit-2" data-design-text-token="label-sm" class="font-label text-label-sm text-link hover:underline">Edit</a>
+                </div>
+              </article>
+
+              <!-- Evidence 3 -->
+              <article class="bg-light-surface border border-light-outline rounded p-gutter-md flex flex-col gap-2">
+                <div class="flex items-center justify-between gap-gutter-sm">
+                  <div class="flex items-center gap-2 min-w-0">
+                    <span class="inline-flex items-center justify-center w-6 h-6 shrink-0 rounded-full bg-evidence text-ink-inverse font-label text-label-sm">
+                      <span data-design-text-token="label-sm">LJ</span>
+                    </span>
+                    <span data-design-text-token="label-md" class="font-label text-label-md text-light-on-surface">Lumen Jewels</span>
+                    <span data-design-text-token="body-sm" class="font-body text-body-sm text-light-on-surface-muted">2 days ago</span>
+                  </div>
+                  <span data-component-id="chip-outline" data-component-type="chip" data-component-variant="outline" class="shrink-0 inline-flex items-center rounded-full border border-light-outline bg-light-surface px-2.5 py-0.5 font-label text-label-sm text-light-on-surface-muted">
+                    <span data-design-text-token="label-sm">email</span>
+                  </span>
+                </div>
+                <p data-design-text-token="body-sm" class="font-body text-body-sm italic text-light-on-surface">
+                  &#34;Is a scheduled Excel export of expense reports on your roadmap?&#34;
+                </p>
+                <div class="flex items-center justify-end gap-3">
+                  <a href="#source-3" data-design-text-token="label-sm" class="font-label text-label-sm text-link hover:underline">View source</a>
+                  <a href="#edit-3" data-design-text-token="label-sm" class="font-label text-label-sm text-link hover:underline">Edit</a>
+                </div>
+              </article>
+            </div>
+
+            <!-- Claude Summary Panel (hidden by default) -->
+            <div id="panel-summary" class="hidden bg-light-surface border border-light-outline rounded p-gutter-md flex flex-col gap-2">
+              <span data-design-text-token="eyebrow" class="font-eyebrow text-eyebrow uppercase text-accent">CLAUDE SYNTHESIS</span>
+              <p data-design-text-token="body-sm" class="font-body text-body-sm text-light-on-surface">
+                Three accounts (Zippy Rides, Kestrel Health and Lumen Jewels) rebuild the expense report in Excel by hand every week, mostly before month-end close. A scheduled export to their inbox removes that step.
+              </p>
+            </div>
+          </section>
+
+          <!-- RIGHT SIDEBAR (Narrow) -->
+          <aside aria-label="Execution and account metadata" class="lg:col-span-3 flex flex-col gap-gutter-md">
+
+            <!-- Execution & Stats -->
+            <div class="bg-light-surface border border-light-outline rounded p-gutter-md flex flex-col gap-gutter-md">
+              <div class="flex flex-col gap-1.5">
+                <span data-design-text-token="eyebrow" class="font-eyebrow text-eyebrow uppercase text-light-on-surface-muted">EXECUTION</span>
+                <div class="flex flex-wrap items-center gap-3">
+                  <a href="#feature-project" data-design-text-token="label-sm" class="font-label text-label-sm text-link hover:underline">Feature project</a>
+                  <a href="#internal-task" data-design-text-token="label-sm" class="font-label text-label-sm text-link hover:underline">Internal task</a>
+                </div>
+              </div>
+
+              <div class="pt-gutter-sm border-t border-light-outline flex flex-col gap-2">
+                <div class="flex items-center gap-2 text-light-on-surface">
+                  <span class="material-symbols-outlined text-body-md text-light-on-surface-muted" aria-hidden="true">chat_bubble_outline</span>
+                  <span data-design-text-token="body-sm" class="font-body text-body-sm tabular-nums">7 total mentions</span>
+                </div>
+                <div class="flex items-center gap-2 text-light-on-surface">
+                  <span class="material-symbols-outlined text-body-md text-light-on-surface-muted" aria-hidden="true">apartment</span>
+                  <span data-design-text-token="body-sm" class="font-body text-body-sm tabular-nums">5 accounts</span>
+                </div>
+                <div class="flex items-center gap-2 text-light-on-surface">
+                  <span class="material-symbols-outlined text-body-md text-light-on-surface-muted" aria-hidden="true">calendar_today</span>
+                  <span data-design-text-token="body-sm" class="font-body text-body-sm tabular-nums">12 Nov 2026 first mentioned</span>
+                </div>
+              </div>
+            </div>
+
+            <!-- Accounts (5) -->
+            <div class="bg-light-surface border border-light-outline rounded p-gutter-md flex flex-col gap-2.5">
+              <span data-design-text-token="eyebrow" class="font-eyebrow text-eyebrow uppercase text-light-on-surface-muted">ACCOUNTS (5)</span>
+              <ul class="flex flex-col gap-2">
+                <li class="flex items-center gap-2">
+                  <span class="inline-flex items-center justify-center w-6 h-6 shrink-0 rounded-full bg-evidence text-ink-inverse font-label text-label-sm">
+                    <span data-design-text-token="label-sm">ZR</span>
+                  </span>
+                  <span data-design-text-token="body-sm" class="font-body text-body-sm text-light-on-surface">Zippy Rides</span>
+                </li>
+                <li class="flex items-center gap-2">
+                  <span class="inline-flex items-center justify-center w-6 h-6 shrink-0 rounded-full bg-evidence text-ink-inverse font-label text-label-sm">
+                    <span data-design-text-token="label-sm">KH</span>
+                  </span>
+                  <span data-design-text-token="body-sm" class="font-body text-body-sm text-light-on-surface">Kestrel Health</span>
+                </li>
+                <li class="flex items-center gap-2">
+                  <span class="inline-flex items-center justify-center w-6 h-6 shrink-0 rounded-full bg-evidence text-ink-inverse font-label text-label-sm">
+                    <span data-design-text-token="label-sm">LJ</span>
+                  </span>
+                  <span data-design-text-token="body-sm" class="font-body text-body-sm text-light-on-surface">Lumen Jewels</span>
+                </li>
+                <li class="flex items-center gap-2">
+                  <span class="inline-flex items-center justify-center w-6 h-6 shrink-0 rounded-full bg-evidence text-ink-inverse font-label text-label-sm">
+                    <span data-design-text-token="label-sm">TA</span>
+                  </span>
+                  <span data-design-text-token="body-sm" class="font-body text-body-sm text-light-on-surface">Tunebox Audio</span>
+                </li>
+                <li class="flex items-center gap-2">
+                  <span class="inline-flex items-center justify-center w-6 h-6 shrink-0 rounded-full bg-evidence text-ink-inverse font-label text-label-sm">
+                    <span data-design-text-token="label-sm">DC</span>
+                  </span>
+                  <span data-design-text-token="body-sm" class="font-body text-body-sm text-light-on-surface">Deskhive Coworking</span>
+                </li>
+              </ul>
+            </div>
+
+            <!-- Customer Portal -->
+            <div class="bg-light-surface border border-light-outline rounded p-gutter-md flex flex-col gap-2.5">
+              <span data-design-text-token="eyebrow" class="font-eyebrow text-eyebrow uppercase text-light-on-surface-muted">CUSTOMER PORTAL</span>
+              <p data-design-text-token="body-sm" class="font-body text-body-sm text-light-on-surface-muted tabular-nums">
+                2 of 12 requests visible to customers
+              </p>
+              <button data-component-id="button-secondary" data-component-type="button" data-component-variant="secondary" type="button" class="w-full inline-flex items-center justify-center rounded px-3 py-1.5 bg-light-surface border border-light-outline text-light-on-surface font-label text-label-sm transition-colors duration-state-change ease-state-change hover:bg-light-surface-subtle focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent">
+                <span data-design-text-token="label-sm">Push all to portal</span>
+              </button>
+            </div>
+
+          </aside>
+
+        </div>
+      </div>
+    </main>
+  </div>
+
+  <script>
+    (function () {
+      const portalToggle = document.getElementById('detail-portal-toggle');
+      if (portalToggle) {
+        portalToggle.addEventListener('click', () => {
+          const next = portalToggle.getAttribute('aria-checked') !== 'true';
+          portalToggle.setAttribute('aria-checked', String(next));
+          portalToggle.classList.toggle('bg-link', next);
+          portalToggle.classList.toggle('bg-light-outline', !next);
+          const knob = portalToggle.querySelector('span');
+          knob.classList.toggle('translate-x-4', next);
+          knob.classList.toggle('translate-x-1', !next);
+        });
+      }
+
+      const tabBtns = document.querySelectorAll('[data-evidence-tab]');
+      const panelEvidence = document.getElementById('panel-evidence');
+      const panelSummary = document.getElementById('panel-summary');
+      tabBtns.forEach((btn) => {
+        btn.addEventListener('click', () => {
+          const target = btn.getAttribute('data-evidence-tab');
+          tabBtns.forEach((b) => {
+            const active = b === btn;
+            b.setAttribute('aria-selected', String(active));
+            b.classList.toggle('border-accent', active);
+            b.classList.toggle('text-light-on-surface', active);
+            b.classList.toggle('border-transparent', !active);
+            b.classList.toggle('text-light-on-surface-muted', !active);
+          });
+          panelEvidence.classList.toggle('hidden', target !== 'evidence');
+          panelSummary.classList.toggle('hidden', target !== 'summary');
+        });
+      });
+    })();
+  </script>
+
+
+</body></html>

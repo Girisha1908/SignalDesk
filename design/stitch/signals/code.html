@@ -1,0 +1,420 @@
+<!DOCTYPE html><html lang="en"><head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>SignalDesk — Signals</title>
+  <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+  <script id="tailwind-config">/** @type {import('tailwindcss').Config} */
+globalThis.tailwind = globalThis.tailwind || {};
+globalThis.tailwind.config = {
+  darkMode: 'class',
+  theme: {
+    extend: {
+      colors: {
+        'accent': '#EA580C',
+        'accent-soft': '#FFEDE7',
+        'link': '#2563EB',
+        'evidence': '#8B5CF6',
+        'ink-inverse': '#FFFFFF',
+        'priority-high': '#DCFCE7',
+        'on-priority-high': '#15803D',
+        'priority-medium': '#FEF3C7',
+        'on-priority-medium': '#B45309',
+        'priority-low': '#F5F5F4',
+        'on-priority-low': '#57534E',
+        'light-surface': '#FFFFFF',
+        'light-on-surface': '#1C1917',
+        'light-surface-subtle': '#FAFAF9',
+        'light-on-surface-muted': '#78716C',
+        'light-outline': '#E7E5E4',
+      },
+      borderRadius: {
+        'sm': '4px',
+        'DEFAULT': '8px',
+        'md': '8px',
+        'lg': '12px',
+        'full': '9999px',
+      },
+      spacing: {
+        'gutter-xs': '4px',
+        'gutter-sm': '8px',
+        'gutter-md': '16px',
+        'gutter-lg': '24px',
+        'gutter-xl': '32px',
+        'section': '40px',
+        'page-margin': '40px',
+      },
+      fontFamily: {
+        'headline': ['"Source Serif 4"', 'sans-serif'],
+        'metric': ['"Source Serif 4"', 'sans-serif'],
+        'eyebrow': ['"JetBrains Mono"', 'sans-serif'],
+        'mono': ['"JetBrains Mono"', 'monospace'],
+        'title': ['"Inter"', 'sans-serif'],
+        'body': ['"Inter"', 'sans-serif'],
+        'label': ['"Inter"', 'sans-serif'],
+      },
+      fontSize: {
+        'headline-lg': ['32px', { lineHeight: '40px', letterSpacing: '-0.5px', fontWeight: '400' }],
+        'headline-sm': ['20px', { lineHeight: '28px', letterSpacing: '-0.2px', fontWeight: '500' }],
+        'metric-lg': ['32px', { lineHeight: '36px', letterSpacing: '-0.5px', fontWeight: '400' }],
+        'eyebrow': ['11px', { lineHeight: '16px', letterSpacing: '1.2px', fontWeight: '500' }],
+        'mono-sm': ['12px', { lineHeight: '18px', letterSpacing: '0px', fontWeight: '400' }],
+        'mono-xs': ['11px', { lineHeight: '16px', letterSpacing: '0px', fontWeight: '400' }],
+        'title-md': ['15px', { lineHeight: '22px', letterSpacing: '-0.1px', fontWeight: '600' }],
+        'body-md': ['14px', { lineHeight: '20px', letterSpacing: '0px', fontWeight: '400' }],
+        'body-sm': ['13px', { lineHeight: '18px', letterSpacing: '0px', fontWeight: '400' }],
+        'label-md': ['13px', { lineHeight: '18px', letterSpacing: '0px', fontWeight: '500' }],
+        'label-sm': ['12px', { lineHeight: '16px', letterSpacing: '0px', fontWeight: '500' }],
+      },
+      transitionDuration: {
+        'state-change': '120ms',
+        'surface-enter': '200ms',
+      },
+      transitionDelay: {
+        'state-change': '0ms',
+        'surface-enter': '0ms',
+      },
+      transitionTimingFunction: {
+        'state-change': 'ease-out',
+        'surface-enter': 'cubic-bezier(0.2, 0, 0, 1)',
+      },
+    },
+  },
+};
+if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
+</script>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&amp;family=JetBrains+Mono:wght@400;500&amp;family=Source+Serif+4:opsz,wght@8..60,400;8..60,500&amp;display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=block" rel="stylesheet">
+  <style>.material-symbols-outlined, .material-symbols-rounded, .material-symbols-sharp, .material-icons { display: inline-block; width: 1em; height: 1em; line-height: 1 !important; box-sizing: content-box; overflow: hidden; white-space: nowrap; direction: ltr; vertical-align: middle; }</style>
+</head>
+<body class="bg-light-surface text-light-on-surface font-body antialiased">
+  <div class="min-h-[1024px] flex bg-light-surface" data-stitch-vh="min-h-[1024px]===min-h-screen">
+
+    <!-- Persistent Left Sidebar (240px) -->
+    <aside class="w-60 shrink-0 bg-light-surface-subtle border-r border-light-outline min-h-[1024px] flex flex-col justify-between py-gutter-lg" data-stitch-vh="min-h-[1024px]===min-h-screen">
+      <div class="flex flex-col gap-gutter-lg">
+        <!-- Workspace Header -->
+        <div class="px-gutter-lg flex flex-col gap-gutter-xs">
+          <span data-design-text-token="eyebrow" class="font-eyebrow text-eyebrow uppercase text-light-on-surface-muted">WORKSPACE</span>
+          <div class="flex items-center justify-between gap-gutter-sm">
+            <span data-design-text-token="title-md" class="font-title text-title-md text-light-on-surface">Northwind Spend</span>
+          </div>
+        </div>
+
+        <!-- Primary Navigation -->
+        <nav aria-label="Primary" class="flex flex-col gap-0.5">
+          <a href="#overview" class="flex items-center justify-between pl-gutter-lg pr-gutter-lg py-2 border-l-2 border-transparent text-light-on-surface font-body text-body-md transition-colors duration-state-change ease-state-change hover:bg-light-surface">
+            <span data-design-text-token="body-md">Overview</span>
+          </a>
+
+          <a href="#requests" class="flex items-center justify-between pl-gutter-lg pr-gutter-lg py-2 border-l-2 border-transparent text-light-on-surface font-body text-body-md transition-colors duration-state-change ease-state-change hover:bg-light-surface">
+            <span data-design-text-token="body-md">Requests</span>
+            <span data-design-text-token="mono-xs" class="font-mono text-mono-xs text-light-on-surface-muted tabular-nums">12</span>
+          </a>
+
+          <a href="#signals" aria-current="page" class="relative flex items-center justify-between pl-gutter-lg pr-gutter-lg py-2 bg-light-surface border-l-2 border-accent text-accent font-label text-label-md transition-colors duration-state-change ease-state-change">
+            <span data-design-text-token="label-md">Signals</span>
+            <span data-design-text-token="mono-xs" class="font-mono text-mono-xs text-light-on-surface-muted tabular-nums">9</span>
+          </a>
+
+          <a href="#accounts" class="flex items-center justify-between pl-gutter-lg pr-gutter-lg py-2 border-l-2 border-transparent text-light-on-surface font-body text-body-md transition-colors duration-state-change ease-state-change hover:bg-light-surface">
+            <span data-design-text-token="body-md">Accounts</span>
+            <span data-design-text-token="mono-xs" class="font-mono text-mono-xs text-light-on-surface-muted tabular-nums">5</span>
+          </a>
+
+          <a href="#action-centre" class="flex items-center justify-between pl-gutter-lg pr-gutter-lg py-2 border-l-2 border-transparent text-light-on-surface font-body text-body-md transition-colors duration-state-change ease-state-change hover:bg-light-surface">
+            <span data-design-text-token="body-md">Action Centre</span>
+            <span data-design-text-token="mono-xs" class="font-mono text-mono-xs text-light-on-surface-muted tabular-nums">4</span>
+          </a>
+
+          <a href="#activity" class="flex items-center justify-between pl-gutter-lg pr-gutter-lg py-2 border-l-2 border-transparent text-light-on-surface font-body text-body-md transition-colors duration-state-change ease-state-change hover:bg-light-surface">
+            <span data-design-text-token="body-md">Activity</span>
+          </a>
+
+          <a href="#settings" class="flex items-center justify-between pl-gutter-lg pr-gutter-lg py-2 border-l-2 border-transparent text-light-on-surface font-body text-body-md transition-colors duration-state-change ease-state-change hover:bg-light-surface">
+            <span data-design-text-token="body-md">Settings</span>
+          </a>
+        </nav>
+      </div>
+
+      <!-- Subtle Workspace Footer -->
+      <div class="px-gutter-lg pt-gutter-md border-t border-light-outline flex items-center justify-between">
+        <span data-design-text-token="mono-xs" class="font-mono text-mono-xs text-light-on-surface-muted">SIGNALDESK v2.4</span>
+      </div>
+    </aside>
+
+    <!-- Main Content -->
+    <main class="flex-1 bg-light-surface min-h-[1024px]" data-stitch-vh="min-h-[1024px]===min-h-screen">
+      <div class="max-w-5xl mx-auto px-page-margin py-page-margin flex flex-col gap-gutter-lg">
+
+        <!-- Page Header -->
+        <header class="flex flex-col gap-gutter-xs pb-gutter-md border-b border-light-outline">
+          <span data-component-id="typography-eyebrow" data-component-type="typography" data-component-variant="eyebrow" data-design-text-token="eyebrow" class="font-eyebrow text-eyebrow uppercase text-light-on-surface-muted">SIGNALDESK · SIGNALS</span>
+          <h1 data-component-id="typography-display" data-component-type="typography" data-component-variant="display" data-design-text-token="headline-lg" class="font-headline text-headline-lg text-light-on-surface text-balance">Every growth signal, in one list</h1>
+          <p data-design-text-token="body-md" class="font-body text-body-md text-light-on-surface-muted">
+            Track expansion and risk signals across all accounts
+          </p>
+        </header>
+
+        <!-- Tabs -->
+        <div role="tablist" aria-label="Signal categories" class="flex items-center gap-gutter-lg border-b border-light-outline">
+          <button type="button" role="tab" aria-selected="true" data-signal-tab="opportunities" class="pb-2.5 border-b-2 border-accent font-label text-label-md text-light-on-surface transition-colors duration-state-change ease-state-change">
+            <span data-design-text-token="label-md">Opportunities (4)</span>
+          </button>
+          <button type="button" role="tab" aria-selected="false" data-signal-tab="risks" class="pb-2.5 border-b-2 border-transparent font-label text-label-md text-light-on-surface-muted hover:text-light-on-surface transition-colors duration-state-change ease-state-change">
+            <span data-design-text-token="label-md">Risks (2)</span>
+          </button>
+        </div>
+
+        <!-- Two Columns: Signal Cards (left) + Narrow Panel (right) -->
+        <div class="grid grid-cols-1 lg:grid-cols-12 gap-gutter-lg items-start">
+
+          <!-- Left: Vertical List of Signal Cards -->
+          <div class="lg:col-span-8 flex flex-col gap-3">
+            <!-- Opportunities Panel -->
+            <div id="panel-opportunities" class="flex flex-col gap-3">
+
+              <!-- Card 1 -->
+              <article class="bg-light-surface border border-light-outline rounded p-gutter-lg flex items-start justify-between gap-gutter-md transition-colors duration-state-change ease-state-change hover:bg-light-surface-subtle">
+                <div class="flex items-start gap-3 min-w-0">
+                  <input type="checkbox" aria-label="Select Zippy Rides signal" class="mt-1 h-4 w-4 rounded-sm border-light-outline text-accent focus:ring-accent focus:ring-offset-0">
+                  <div class="flex flex-col gap-2 min-w-0">
+                    <div class="flex flex-wrap items-center gap-2">
+                      <span data-component-id="badge-high" data-component-type="badge" data-component-variant="success" role="status" class="inline-flex items-center rounded-full bg-priority-high text-on-priority-high px-2.5 py-0.5 font-label text-label-sm">
+                        <span data-design-text-token="label-sm">HIGH</span>
+                      </span>
+                      <span data-design-text-token="title-md" class="font-title text-title-md text-light-on-surface">Zippy Rides</span>
+                    </div>
+                    <div class="flex flex-col gap-1">
+                      <p data-design-text-token="body-md" class="font-body text-body-md text-light-on-surface">
+                        Launching in Pune and Jaipur next quarter
+                      </p>
+                      <p data-design-text-token="body-sm" class="font-body text-body-sm italic text-light-on-surface-muted">
+                        &#34;We&#39;re launching in Pune and Jaipur next quarter and will need cards for both city teams.&#34;
+                      </p>
+                    </div>
+                    <div class="flex flex-wrap items-center gap-2.5 pt-0.5">
+                      <span data-component-id="chip-outline" data-component-type="chip" data-component-variant="outline" class="inline-flex items-center rounded-full border border-light-outline bg-light-surface px-2.5 py-0.5 font-label text-label-sm text-light-on-surface-muted">
+                        <span data-design-text-token="label-sm">expansion</span>
+                      </span>
+                      <span data-design-text-token="body-sm" class="font-body text-body-sm text-light-on-surface-muted tabular-nums">10 Dec 2026</span>
+                    </div>
+                  </div>
+                </div>
+                <a href="#create-task-1" data-design-text-token="label-sm" class="shrink-0 font-label text-label-sm text-link hover:underline whitespace-nowrap">
+                  → Create task
+                </a>
+              </article>
+
+              <!-- Card 2 -->
+              <article class="bg-light-surface border border-light-outline rounded p-gutter-lg flex items-start justify-between gap-gutter-md transition-colors duration-state-change ease-state-change hover:bg-light-surface-subtle">
+                <div class="flex items-start gap-3 min-w-0">
+                  <input type="checkbox" aria-label="Select Kestrel Health signal" class="mt-1 h-4 w-4 rounded-sm border-light-outline text-accent focus:ring-accent focus:ring-offset-0">
+                  <div class="flex flex-col gap-2 min-w-0">
+                    <div class="flex flex-wrap items-center gap-2">
+                      <span data-component-id="badge-medium" data-component-type="badge" data-component-variant="warning" role="status" class="inline-flex items-center rounded-full bg-priority-medium text-on-priority-medium px-2.5 py-0.5 font-label text-label-sm">
+                        <span data-design-text-token="label-sm">MEDIUM</span>
+                      </span>
+                      <span data-design-text-token="title-md" class="font-title text-title-md text-light-on-surface">Kestrel Health</span>
+                    </div>
+                    <div class="flex flex-col gap-1">
+                      <p data-design-text-token="body-md" class="font-body text-body-md text-light-on-surface">
+                        Evaluating the audit module
+                      </p>
+                      <p data-design-text-token="body-sm" class="font-body text-body-sm italic text-light-on-surface-muted">
+                        &#34;If the audit trail connects to our compliance tool, we&#39;d take the audit module.&#34;
+                      </p>
+                    </div>
+                    <div class="flex flex-wrap items-center gap-2.5 pt-0.5">
+                      <span data-component-id="chip-outline" data-component-type="chip" data-component-variant="outline" class="inline-flex items-center rounded-full border border-light-outline bg-light-surface px-2.5 py-0.5 font-label text-label-sm text-light-on-surface-muted">
+                        <span data-design-text-token="label-sm">upsell</span>
+                      </span>
+                      <span data-design-text-token="body-sm" class="font-body text-body-sm text-light-on-surface-muted tabular-nums">8 Dec 2026</span>
+                    </div>
+                  </div>
+                </div>
+                <a href="#create-task-2" data-design-text-token="label-sm" class="shrink-0 font-label text-label-sm text-link hover:underline whitespace-nowrap">
+                  → Create task
+                </a>
+              </article>
+
+              <!-- Card 3 -->
+              <article class="bg-light-surface border border-light-outline rounded p-gutter-lg flex items-start justify-between gap-gutter-md transition-colors duration-state-change ease-state-change hover:bg-light-surface-subtle">
+                <div class="flex items-start gap-3 min-w-0">
+                  <input type="checkbox" aria-label="Select Deskhive Coworking signal" class="mt-1 h-4 w-4 rounded-sm border-light-outline text-accent focus:ring-accent focus:ring-offset-0">
+                  <div class="flex flex-col gap-2 min-w-0">
+                    <div class="flex flex-wrap items-center gap-2">
+                      <span data-component-id="badge-high" data-component-type="badge" data-component-variant="success" role="status" class="inline-flex items-center rounded-full bg-priority-high text-on-priority-high px-2.5 py-0.5 font-label text-label-sm">
+                        <span data-design-text-token="label-sm">HIGH</span>
+                      </span>
+                      <span data-design-text-token="title-md" class="font-title text-title-md text-light-on-surface">Deskhive Coworking</span>
+                    </div>
+                    <div class="flex flex-col gap-1">
+                      <p data-design-text-token="body-md" class="font-body text-body-md text-light-on-surface">
+                        Moving 3 entities to one annual plan
+                      </p>
+                      <p data-design-text-token="body-sm" class="font-body text-body-sm italic text-light-on-surface-muted">
+                        &#34;We want one annual plan covering all three of our entities.&#34;
+                      </p>
+                    </div>
+                    <div class="flex flex-wrap items-center gap-2.5 pt-0.5">
+                      <span data-component-id="chip-outline" data-component-type="chip" data-component-variant="outline" class="inline-flex items-center rounded-full border border-light-outline bg-light-surface px-2.5 py-0.5 font-label text-label-sm text-light-on-surface-muted">
+                        <span data-design-text-token="label-sm">contract</span>
+                      </span>
+                      <span data-design-text-token="body-sm" class="font-body text-body-sm text-light-on-surface-muted tabular-nums">5 Dec 2026</span>
+                    </div>
+                  </div>
+                </div>
+                <a href="#create-task-3" data-design-text-token="label-sm" class="shrink-0 font-label text-label-sm text-link hover:underline whitespace-nowrap">
+                  → Create task
+                </a>
+              </article>
+
+              <!-- Card 4 -->
+              <article class="bg-light-surface border border-light-outline rounded p-gutter-lg flex items-start justify-between gap-gutter-md transition-colors duration-state-change ease-state-change hover:bg-light-surface-subtle">
+                <div class="flex items-start gap-3 min-w-0">
+                  <input type="checkbox" aria-label="Select Tunebox Audio signal" class="mt-1 h-4 w-4 rounded-sm border-light-outline text-accent focus:ring-accent focus:ring-offset-0">
+                  <div class="flex flex-col gap-2 min-w-0">
+                    <div class="flex flex-wrap items-center gap-2">
+                      <span data-component-id="badge-medium" data-component-type="badge" data-component-variant="warning" role="status" class="inline-flex items-center rounded-full bg-priority-medium text-on-priority-medium px-2.5 py-0.5 font-label text-label-sm">
+                        <span data-design-text-token="label-sm">MEDIUM</span>
+                      </span>
+                      <span data-design-text-token="title-md" class="font-title text-title-md text-light-on-surface">Tunebox Audio</span>
+                    </div>
+                    <div class="flex flex-col gap-1">
+                      <p data-design-text-token="body-md" class="font-body text-body-md text-light-on-surface">
+                        Wants card spends synced to Tally
+                      </p>
+                      <p data-design-text-token="body-sm" class="font-body text-body-sm italic text-light-on-surface-muted">
+                        &#34;Our accountant wants every card spend to show up in Tally automatically.&#34;
+                      </p>
+                    </div>
+                    <div class="flex flex-wrap items-center gap-2.5 pt-0.5">
+                      <span data-component-id="chip-outline" data-component-type="chip" data-component-variant="outline" class="inline-flex items-center rounded-full border border-light-outline bg-light-surface px-2.5 py-0.5 font-label text-label-sm text-light-on-surface-muted">
+                        <span data-design-text-token="label-sm">integration</span>
+                      </span>
+                      <span data-design-text-token="body-sm" class="font-body text-body-sm text-light-on-surface-muted tabular-nums">2 Dec 2026</span>
+                    </div>
+                  </div>
+                </div>
+                <a href="#create-task-4" data-design-text-token="label-sm" class="shrink-0 font-label text-label-sm text-link hover:underline whitespace-nowrap">
+                  → Create task
+                </a>
+              </article>
+
+            </div>
+
+            <!-- Risks Panel (hidden by default) -->
+            <div id="panel-risks" class="hidden flex flex-col gap-3">
+              <article class="bg-light-surface border border-light-outline rounded p-gutter-lg flex items-start justify-between gap-gutter-md transition-colors duration-state-change ease-state-change hover:bg-light-surface-subtle">
+                <div class="flex items-start gap-3 min-w-0">
+                  <input type="checkbox" aria-label="Select Lumen Jewels risk signal" class="mt-1 h-4 w-4 rounded-sm border-light-outline text-accent focus:ring-accent focus:ring-offset-0">
+                  <div class="flex flex-col gap-2 min-w-0">
+                    <div class="flex flex-wrap items-center gap-2">
+                      <span data-component-id="badge-high" data-component-type="badge" data-component-variant="success" role="status" class="inline-flex items-center rounded-full bg-priority-high text-on-priority-high px-2.5 py-0.5 font-label text-label-sm">
+                        <span data-design-text-token="label-sm">HIGH</span>
+                      </span>
+                      <span data-design-text-token="title-md" class="font-title text-title-md text-light-on-surface">Lumen Jewels</span>
+                    </div>
+                    <div class="flex flex-col gap-1">
+                      <p data-design-text-token="body-md" class="font-body text-body-md text-light-on-surface">
+                        Rival offered a free plan before renewal
+                      </p>
+                      <p data-design-text-token="body-sm" class="font-body text-body-sm italic text-light-on-surface-muted">
+                        &#34;Another provider offered us a free plan. Convince us to stay before renewal.&#34;
+                      </p>
+                    </div>
+                    <div class="flex flex-wrap items-center gap-2.5 pt-0.5">
+                      <span data-component-id="chip-outline" data-component-type="chip" data-component-variant="outline" class="inline-flex items-center rounded-full border border-light-outline bg-light-surface px-2.5 py-0.5 font-label text-label-sm text-light-on-surface-muted">
+                        <span data-design-text-token="label-sm">competitor</span>
+                      </span>
+                      <span data-design-text-token="body-sm" class="font-body text-body-sm text-light-on-surface-muted tabular-nums">9 Dec 2026</span>
+                    </div>
+                  </div>
+                </div>
+                <a href="#create-task-r1" data-design-text-token="label-sm" class="shrink-0 font-label text-label-sm text-link hover:underline whitespace-nowrap">
+                  → Create task
+                </a>
+              </article>
+
+              <article class="bg-light-surface border border-light-outline rounded p-gutter-lg flex items-start justify-between gap-gutter-md transition-colors duration-state-change ease-state-change hover:bg-light-surface-subtle">
+                <div class="flex items-start gap-3 min-w-0">
+                  <input type="checkbox" aria-label="Select Tunebox Audio risk signal" class="mt-1 h-4 w-4 rounded-sm border-light-outline text-accent focus:ring-accent focus:ring-offset-0">
+                  <div class="flex flex-col gap-2 min-w-0">
+                    <div class="flex flex-wrap items-center gap-2">
+                      <span data-component-id="badge-medium" data-component-type="badge" data-component-variant="warning" role="status" class="inline-flex items-center rounded-full bg-priority-medium text-on-priority-medium px-2.5 py-0.5 font-label text-label-sm">
+                        <span data-design-text-token="label-sm">MEDIUM</span>
+                      </span>
+                      <span data-design-text-token="title-md" class="font-title text-title-md text-light-on-surface">Tunebox Audio</span>
+                    </div>
+                    <div class="flex flex-col gap-1">
+                      <p data-design-text-token="body-md" class="font-body text-body-md text-light-on-surface">
+                        Card adoption stuck at 40% of staff
+                      </p>
+                      <p data-design-text-token="body-sm" class="font-body text-body-sm italic text-light-on-surface-muted">
+                        &#34;Only about 40% of our team has activated their cards so far.&#34;
+                      </p>
+                    </div>
+                    <div class="flex flex-wrap items-center gap-2.5 pt-0.5">
+                      <span data-component-id="chip-outline" data-component-type="chip" data-component-variant="outline" class="inline-flex items-center rounded-full border border-light-outline bg-light-surface px-2.5 py-0.5 font-label text-label-sm text-light-on-surface-muted">
+                        <span data-design-text-token="label-sm">adoption</span>
+                      </span>
+                      <span data-design-text-token="body-sm" class="font-body text-body-sm text-light-on-surface-muted tabular-nums">6 Dec 2026</span>
+                    </div>
+                  </div>
+                </div>
+                <a href="#create-task-r2" data-design-text-token="label-sm" class="shrink-0 font-label text-label-sm text-link hover:underline whitespace-nowrap">
+                  → Create task
+                </a>
+              </article>
+            </div>
+          </div>
+
+          <!-- Right: Narrow Panel -->
+          <aside aria-label="How signals work" class="lg:col-span-4 bg-light-surface-subtle border border-light-outline rounded p-gutter-lg flex flex-col gap-gutter-md">
+            <span data-design-text-token="eyebrow" class="font-eyebrow text-eyebrow uppercase text-accent">WHAT A CSM GETS</span>
+            <ul class="flex flex-col gap-3">
+              <li class="flex items-start gap-2.5">
+                <span class="mt-1.5 w-1.5 h-1.5 rounded-full bg-accent shrink-0" aria-hidden="true"></span>
+                <span data-design-text-token="body-sm" class="font-body text-body-sm text-light-on-surface">Each card came from a call, transcript or email</span>
+              </li>
+              <li class="flex items-start gap-2.5">
+                <span class="mt-1.5 w-1.5 h-1.5 rounded-full bg-accent shrink-0" aria-hidden="true"></span>
+                <span data-design-text-token="body-sm" class="font-body text-body-sm text-light-on-surface">Priority, account and date, ready to act on</span>
+              </li>
+              <li class="flex items-start gap-2.5">
+                <span class="mt-1.5 w-1.5 h-1.5 rounded-full bg-accent shrink-0" aria-hidden="true"></span>
+                <span data-design-text-token="body-sm" class="font-body text-body-sm text-light-on-surface">Create a task in one step</span>
+              </li>
+            </ul>
+          </aside>
+
+        </div>
+      </div>
+    </main>
+  </div>
+
+  <script>
+    (function () {
+      const tabBtns = document.querySelectorAll('[data-signal-tab]');
+      const panelOpp = document.getElementById('panel-opportunities');
+      const panelRisks = document.getElementById('panel-risks');
+      tabBtns.forEach((btn) => {
+        btn.addEventListener('click', () => {
+          const target = btn.getAttribute('data-signal-tab');
+          tabBtns.forEach((b) => {
+            const active = b === btn;
+            b.setAttribute('aria-selected', String(active));
+            b.classList.toggle('border-accent', active);
+            b.classList.toggle('text-light-on-surface', active);
+            b.classList.toggle('border-transparent', !active);
+            b.classList.toggle('text-light-on-surface-muted', !active);
+          });
+          panelOpp.classList.toggle('hidden', target !== 'opportunities');
+          panelRisks.classList.toggle('hidden', target !== 'risks');
+        });
+      });
+    })();
+  </script>
+
+
+</body></html>

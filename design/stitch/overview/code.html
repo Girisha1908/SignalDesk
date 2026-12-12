@@ -1,0 +1,358 @@
+<!DOCTYPE html><html lang="en"><head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>SignalDesk — Overview</title>
+  <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+  <script id="tailwind-config">/** @type {import('tailwindcss').Config} */
+globalThis.tailwind = globalThis.tailwind || {};
+globalThis.tailwind.config = {
+  darkMode: 'class',
+  theme: {
+    extend: {
+      colors: {
+        'accent': '#EA580C',
+        'accent-soft': '#FFEDE7',
+        'link': '#2563EB',
+        'evidence': '#8B5CF6',
+        'ink-inverse': '#FFFFFF',
+        'priority-high': '#DCFCE7',
+        'on-priority-high': '#15803D',
+        'priority-medium': '#FEF3C7',
+        'on-priority-medium': '#B45309',
+        'priority-low': '#F5F5F4',
+        'on-priority-low': '#57534E',
+        'light-surface': '#FFFFFF',
+        'light-on-surface': '#1C1917',
+        'light-surface-subtle': '#FAFAF9',
+        'light-on-surface-muted': '#78716C',
+        'light-outline': '#E7E5E4',
+      },
+      borderRadius: {
+        'sm': '4px',
+        'DEFAULT': '8px',
+        'md': '8px',
+        'lg': '12px',
+        'full': '9999px',
+      },
+      spacing: {
+        'gutter-xs': '4px',
+        'gutter-sm': '8px',
+        'gutter-md': '16px',
+        'gutter-lg': '24px',
+        'gutter-xl': '32px',
+        'section': '40px',
+        'page-margin': '40px',
+      },
+      fontFamily: {
+        'headline': ['"Source Serif 4"', 'sans-serif'],
+        'metric': ['"Source Serif 4"', 'sans-serif'],
+        'eyebrow': ['"JetBrains Mono"', 'sans-serif'],
+        'mono': ['"JetBrains Mono"', 'monospace'],
+        'title': ['"Inter"', 'sans-serif'],
+        'body': ['"Inter"', 'sans-serif'],
+        'label': ['"Inter"', 'sans-serif'],
+      },
+      fontSize: {
+        'headline-lg': ['32px', { lineHeight: '40px', letterSpacing: '-0.5px', fontWeight: '400' }],
+        'headline-sm': ['20px', { lineHeight: '28px', letterSpacing: '-0.2px', fontWeight: '500' }],
+        'metric-lg': ['32px', { lineHeight: '36px', letterSpacing: '-0.5px', fontWeight: '400' }],
+        'eyebrow': ['11px', { lineHeight: '16px', letterSpacing: '1.2px', fontWeight: '500' }],
+        'mono-sm': ['12px', { lineHeight: '18px', letterSpacing: '0px', fontWeight: '400' }],
+        'mono-xs': ['11px', { lineHeight: '16px', letterSpacing: '0px', fontWeight: '400' }],
+        'title-md': ['15px', { lineHeight: '22px', letterSpacing: '-0.1px', fontWeight: '600' }],
+        'body-md': ['14px', { lineHeight: '20px', letterSpacing: '0px', fontWeight: '400' }],
+        'body-sm': ['13px', { lineHeight: '18px', letterSpacing: '0px', fontWeight: '400' }],
+        'label-md': ['13px', { lineHeight: '18px', letterSpacing: '0px', fontWeight: '500' }],
+        'label-sm': ['12px', { lineHeight: '16px', letterSpacing: '0px', fontWeight: '500' }],
+      },
+      transitionDuration: {
+        'state-change': '120ms',
+        'surface-enter': '200ms',
+      },
+      transitionDelay: {
+        'state-change': '0ms',
+        'surface-enter': '0ms',
+      },
+      transitionTimingFunction: {
+        'state-change': 'ease-out',
+        'surface-enter': 'cubic-bezier(0.2, 0, 0, 1)',
+      },
+    },
+  },
+};
+if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
+</script>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&amp;family=JetBrains+Mono:wght@400;500&amp;family=Source+Serif+4:opsz,wght@8..60,400;8..60,500&amp;display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=block" rel="stylesheet">
+  <style>.material-symbols-outlined, .material-symbols-rounded, .material-symbols-sharp, .material-icons { display: inline-block; width: 1em; height: 1em; line-height: 1 !important; box-sizing: content-box; overflow: hidden; white-space: nowrap; direction: ltr; vertical-align: middle; }</style>
+</head>
+<body class="bg-light-surface text-light-on-surface font-body antialiased">
+  <div class="min-h-[1024px] flex bg-light-surface" data-stitch-vh="min-h-[1024px]===min-h-screen">
+
+    <!-- Persistent Left Sidebar (240px) -->
+    <aside class="w-60 shrink-0 bg-light-surface-subtle border-r border-light-outline min-h-[1024px] flex flex-col justify-between py-gutter-lg" data-stitch-vh="min-h-[1024px]===min-h-screen">
+      <div class="flex flex-col gap-gutter-lg">
+        <!-- Workspace Header -->
+        <div class="px-gutter-lg flex flex-col gap-gutter-xs">
+          <span data-design-text-token="eyebrow" class="font-eyebrow text-eyebrow uppercase text-light-on-surface-muted">WORKSPACE</span>
+          <div class="flex items-center justify-between gap-gutter-sm">
+            <span data-design-text-token="title-md" class="font-title text-title-md text-light-on-surface">Northwind Spend</span>
+          </div>
+        </div>
+
+        <!-- Primary Navigation -->
+        <nav aria-label="Primary" class="flex flex-col gap-0.5">
+          <a href="#overview" aria-current="page" class="relative flex items-center justify-between pl-gutter-lg pr-gutter-lg py-2 bg-light-surface border-l-2 border-accent text-accent font-label text-label-md transition-colors duration-state-change ease-state-change">
+            <span data-design-text-token="label-md">Overview</span>
+          </a>
+
+          <a href="#requests" class="flex items-center justify-between pl-gutter-lg pr-gutter-lg py-2 border-l-2 border-transparent text-light-on-surface font-body text-body-md transition-colors duration-state-change ease-state-change hover:bg-light-surface">
+            <span data-design-text-token="body-md">Requests</span>
+            <span data-design-text-token="mono-xs" class="font-mono text-mono-xs text-light-on-surface-muted tabular-nums">12</span>
+          </a>
+
+          <a href="#signals" class="flex items-center justify-between pl-gutter-lg pr-gutter-lg py-2 border-l-2 border-transparent text-light-on-surface font-body text-body-md transition-colors duration-state-change ease-state-change hover:bg-light-surface">
+            <span data-design-text-token="body-md">Signals</span>
+            <span data-design-text-token="mono-xs" class="font-mono text-mono-xs text-light-on-surface-muted tabular-nums">9</span>
+          </a>
+
+          <a href="#accounts" class="flex items-center justify-between pl-gutter-lg pr-gutter-lg py-2 border-l-2 border-transparent text-light-on-surface font-body text-body-md transition-colors duration-state-change ease-state-change hover:bg-light-surface">
+            <span data-design-text-token="body-md">Accounts</span>
+            <span data-design-text-token="mono-xs" class="font-mono text-mono-xs text-light-on-surface-muted tabular-nums">5</span>
+          </a>
+
+          <a href="#action-centre" class="flex items-center justify-between pl-gutter-lg pr-gutter-lg py-2 border-l-2 border-transparent text-light-on-surface font-body text-body-md transition-colors duration-state-change ease-state-change hover:bg-light-surface">
+            <span data-design-text-token="body-md">Action Centre</span>
+            <span data-design-text-token="mono-xs" class="font-mono text-mono-xs text-light-on-surface-muted tabular-nums">4</span>
+          </a>
+
+          <a href="#activity" class="flex items-center justify-between pl-gutter-lg pr-gutter-lg py-2 border-l-2 border-transparent text-light-on-surface font-body text-body-md transition-colors duration-state-change ease-state-change hover:bg-light-surface">
+            <span data-design-text-token="body-md">Activity</span>
+          </a>
+
+          <a href="#settings" class="flex items-center justify-between pl-gutter-lg pr-gutter-lg py-2 border-l-2 border-transparent text-light-on-surface font-body text-body-md transition-colors duration-state-change ease-state-change hover:bg-light-surface">
+            <span data-design-text-token="body-md">Settings</span>
+          </a>
+        </nav>
+      </div>
+
+      <!-- Subtle Workspace Footer -->
+      <div class="px-gutter-lg pt-gutter-md border-t border-light-outline flex items-center justify-between">
+        <span data-design-text-token="mono-xs" class="font-mono text-mono-xs text-light-on-surface-muted">SIGNALDESK v2.4</span>
+      </div>
+    </aside>
+
+    <!-- Main Content -->
+    <main class="flex-1 bg-light-surface min-h-[1024px]" data-stitch-vh="min-h-[1024px]===min-h-screen">
+      <div class="max-w-5xl mx-auto px-page-margin py-page-margin flex flex-col gap-gutter-xl">
+
+        <!-- Page Header -->
+        <header class="flex items-end justify-between gap-gutter-lg pb-gutter-lg border-b border-light-outline">
+          <div class="flex flex-col gap-gutter-xs">
+            <span data-component-id="typography-eyebrow" data-component-type="typography" data-component-variant="eyebrow" data-design-text-token="eyebrow" class="font-eyebrow text-eyebrow uppercase text-light-on-surface-muted">SIGNALDESK · OVERVIEW</span>
+            <h1 data-component-id="typography-display" data-component-type="typography" data-component-variant="display" data-design-text-token="headline-lg" class="font-headline text-headline-lg text-light-on-surface text-balance">What your customers told you this week</h1>
+          </div>
+
+          <button data-component-id="button-with-icon" data-component-type="button" data-component-variant="with-icon" type="button" class="shrink-0 inline-flex items-center justify-center gap-gutter-sm rounded px-gutter-md py-gutter-sm bg-accent text-ink-inverse font-label text-label-md transition-colors duration-state-change ease-state-change hover:opacity-90 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent">
+            <span class="material-symbols-outlined text-body-md" aria-hidden="true">add</span>
+            <span data-design-text-token="label-md">Log signal</span>
+          </button>
+        </header>
+
+        <!-- Row of 4 Metric Cards -->
+        <section aria-label="Weekly metrics" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-gutter-md items-stretch">
+          <!-- Metric 1 -->
+          <article data-component-id="card-outlined" data-component-type="card" data-component-variant="outlined" class="h-full bg-light-surface border border-light-outline rounded p-gutter-lg flex flex-col justify-between gap-gutter-sm">
+            <div class="flex flex-col gap-gutter-sm">
+              <span data-design-text-token="eyebrow" class="font-eyebrow text-eyebrow uppercase text-light-on-surface-muted">OPEN REQUESTS</span>
+              <p data-design-text-token="metric-lg" class="font-metric text-metric-lg text-light-on-surface tabular-nums">12</p>
+            </div>
+            <p data-design-text-token="body-sm" class="font-body text-body-sm text-light-on-surface-muted">3 new this week</p>
+          </article>
+
+          <!-- Metric 2 -->
+          <article data-component-id="card-outlined" data-component-type="card" data-component-variant="outlined" class="h-full bg-light-surface border border-light-outline rounded p-gutter-lg flex flex-col justify-between gap-gutter-sm">
+            <div class="flex flex-col gap-gutter-sm">
+              <span data-design-text-token="eyebrow" class="font-eyebrow text-eyebrow uppercase text-light-on-surface-muted">OPPORTUNITIES</span>
+              <p data-design-text-token="metric-lg" class="font-metric text-metric-lg text-light-on-surface tabular-nums">6</p>
+            </div>
+            <p data-design-text-token="body-sm" class="font-body text-body-sm text-light-on-surface-muted">2 high priority</p>
+          </article>
+
+          <!-- Metric 3 -->
+          <article data-component-id="card-outlined" data-component-type="card" data-component-variant="outlined" class="h-full bg-light-surface border border-light-outline rounded p-gutter-lg flex flex-col justify-between gap-gutter-sm">
+            <div class="flex flex-col gap-gutter-sm">
+              <span data-design-text-token="eyebrow" class="font-eyebrow text-eyebrow uppercase text-light-on-surface-muted">RISKS</span>
+              <p data-design-text-token="metric-lg" class="font-metric text-metric-lg text-light-on-surface tabular-nums">3</p>
+            </div>
+            <p data-design-text-token="body-sm" class="font-body text-body-sm text-light-on-surface-muted">1 mentions a competitor</p>
+          </article>
+
+          <!-- Metric 4 -->
+          <article data-component-id="card-outlined" data-component-type="card" data-component-variant="outlined" class="h-full bg-light-surface border border-light-outline rounded p-gutter-lg flex flex-col justify-between gap-gutter-sm">
+            <div class="flex flex-col gap-gutter-sm">
+              <span data-design-text-token="eyebrow" class="font-eyebrow text-eyebrow uppercase text-light-on-surface-muted">VERIFIED</span>
+              <p data-design-text-token="metric-lg" class="font-metric text-metric-lg text-light-on-surface tabular-nums">78%</p>
+            </div>
+            <p data-design-text-token="body-sm" class="font-body text-body-sm text-light-on-surface-muted">of signals tagged V</p>
+          </article>
+        </section>
+
+        <!-- Two Columns: Top Requests (wider left) + Latest from Claude (right) -->
+        <section aria-label="Requests and agent activity" class="grid grid-cols-1 lg:grid-cols-12 gap-gutter-lg items-start">
+
+          <!-- Left Column: Top requests by accounts -->
+          <article data-component-id="card-action" data-component-type="card" data-component-variant="action" class="lg:col-span-7 bg-light-surface border border-light-outline rounded flex flex-col">
+            <header class="px-gutter-lg py-gutter-md border-b border-light-outline flex items-center justify-between gap-gutter-md">
+              <h2 data-design-text-token="title-md" class="font-title text-title-md text-light-on-surface">Top requests by accounts</h2>
+              <a href="#requests" class="font-label text-label-sm text-link hover:underline">
+                <span data-design-text-token="label-sm">View all</span>
+              </a>
+            </header>
+
+            <div class="divide-y divide-light-outline">
+              <!-- Row 1 -->
+              <div class="px-gutter-lg py-gutter-md flex items-center justify-between gap-gutter-md transition-colors duration-state-change ease-state-change hover:bg-light-surface-subtle">
+                <div class="flex flex-col gap-gutter-xs min-w-0">
+                  <div class="flex flex-wrap items-center gap-gutter-sm">
+                    <span data-design-text-token="body-md" class="font-body text-body-md text-light-on-surface">Scheduled Excel export of expense reports</span>
+                    <span data-component-id="chip-outline" data-component-type="chip" data-component-variant="outline" class="inline-flex items-center rounded-full border border-light-outline bg-light-surface px-2.5 py-0.5 font-label text-label-sm text-light-on-surface-muted">
+                      <span data-design-text-token="label-sm">reporting</span>
+                    </span>
+                    <span data-component-id="chip-outline" data-component-type="chip" data-component-variant="outline" class="inline-flex items-center rounded-full border border-light-outline bg-light-surface px-2.5 py-0.5 font-label text-label-sm text-light-on-surface-muted">
+                      <span data-design-text-token="label-sm">export</span>
+                    </span>
+                  </div>
+                  <span data-design-text-token="body-sm" class="font-body text-body-sm text-light-on-surface-muted tabular-nums">5 accounts · 7 mentions</span>
+                </div>
+                <span data-component-id="badge-high" data-component-type="badge" data-component-variant="success" role="status" class="shrink-0 inline-flex items-center rounded-full bg-priority-high text-on-priority-high px-2.5 py-0.5 font-label text-label-sm">
+                  <span data-design-text-token="label-sm">Building</span>
+                </span>
+              </div>
+
+              <!-- Row 2 -->
+              <div class="px-gutter-lg py-gutter-md flex items-center justify-between gap-gutter-md transition-colors duration-state-change ease-state-change hover:bg-light-surface-subtle">
+                <div class="flex flex-col gap-gutter-xs min-w-0">
+                  <div class="flex flex-wrap items-center gap-gutter-sm">
+                    <span data-design-text-token="body-md" class="font-body text-body-md text-light-on-surface">Auto-map GL codes on card spends</span>
+                    <span data-component-id="chip-outline" data-component-type="chip" data-component-variant="outline" class="inline-flex items-center rounded-full border border-light-outline bg-light-surface px-2.5 py-0.5 font-label text-label-sm text-light-on-surface-muted">
+                      <span data-design-text-token="label-sm">accounting</span>
+                    </span>
+                    <span data-component-id="chip-outline" data-component-type="chip" data-component-variant="outline" class="inline-flex items-center rounded-full border border-light-outline bg-light-surface px-2.5 py-0.5 font-label text-label-sm text-light-on-surface-muted">
+                      <span data-design-text-token="label-sm">automation</span>
+                    </span>
+                  </div>
+                  <span data-design-text-token="body-sm" class="font-body text-body-sm text-light-on-surface-muted tabular-nums">4 accounts · 6 mentions</span>
+                </div>
+                <span data-component-id="badge-low" data-component-type="badge" data-component-variant="status" role="status" class="shrink-0 inline-flex items-center rounded-full bg-priority-low text-on-priority-low px-2.5 py-0.5 font-label text-label-sm">
+                  <span data-design-text-token="label-sm">Planned</span>
+                </span>
+              </div>
+
+              <!-- Row 3 -->
+              <div class="px-gutter-lg py-gutter-md flex items-center justify-between gap-gutter-md transition-colors duration-state-change ease-state-change hover:bg-light-surface-subtle">
+                <div class="flex flex-col gap-gutter-xs min-w-0">
+                  <div class="flex flex-wrap items-center gap-gutter-sm">
+                    <span data-design-text-token="body-md" class="font-body text-body-md text-light-on-surface">Slack alerts for declined cards</span>
+                    <span data-component-id="chip-outline" data-component-type="chip" data-component-variant="outline" class="inline-flex items-center rounded-full border border-light-outline bg-light-surface px-2.5 py-0.5 font-label text-label-sm text-light-on-surface-muted">
+                      <span data-design-text-token="label-sm">integrations</span>
+                    </span>
+                    <span data-component-id="chip-outline" data-component-type="chip" data-component-variant="outline" class="inline-flex items-center rounded-full border border-light-outline bg-light-surface px-2.5 py-0.5 font-label text-label-sm text-light-on-surface-muted">
+                      <span data-design-text-token="label-sm">alerts</span>
+                    </span>
+                  </div>
+                  <span data-design-text-token="body-sm" class="font-body text-body-sm text-light-on-surface-muted tabular-nums">4 accounts · 5 mentions</span>
+                </div>
+                <span data-component-id="badge-medium" data-component-type="badge" data-component-variant="warning" role="status" class="shrink-0 inline-flex items-center rounded-full bg-priority-medium text-on-priority-medium px-2.5 py-0.5 font-label text-label-sm">
+                  <span data-design-text-token="label-sm">New</span>
+                </span>
+              </div>
+
+              <!-- Row 4 -->
+              <div class="px-gutter-lg py-gutter-md flex items-center justify-between gap-gutter-md transition-colors duration-state-change ease-state-change hover:bg-light-surface-subtle">
+                <div class="flex flex-col gap-gutter-xs min-w-0">
+                  <div class="flex flex-wrap items-center gap-gutter-sm">
+                    <span data-design-text-token="body-md" class="font-body text-body-md text-light-on-surface">Per-diem rules by city</span>
+                    <span data-component-id="chip-outline" data-component-type="chip" data-component-variant="outline" class="inline-flex items-center rounded-full border border-light-outline bg-light-surface px-2.5 py-0.5 font-label text-label-sm text-light-on-surface-muted">
+                      <span data-design-text-token="label-sm">policy</span>
+                    </span>
+                    <span data-component-id="chip-outline" data-component-type="chip" data-component-variant="outline" class="inline-flex items-center rounded-full border border-light-outline bg-light-surface px-2.5 py-0.5 font-label text-label-sm text-light-on-surface-muted">
+                      <span data-design-text-token="label-sm">travel</span>
+                    </span>
+                  </div>
+                  <span data-design-text-token="body-sm" class="font-body text-body-sm text-light-on-surface-muted tabular-nums">3 accounts · 4 mentions</span>
+                </div>
+                <span data-component-id="badge-low" data-component-type="badge" data-component-variant="status" role="status" class="shrink-0 inline-flex items-center rounded-full bg-priority-low text-on-priority-low px-2.5 py-0.5 font-label text-label-sm">
+                  <span data-design-text-token="label-sm">Planned</span>
+                </span>
+              </div>
+
+              <!-- Row 5 -->
+              <div class="px-gutter-lg py-gutter-md flex items-center justify-between gap-gutter-md transition-colors duration-state-change ease-state-change hover:bg-light-surface-subtle">
+                <div class="flex flex-col gap-gutter-xs min-w-0">
+                  <div class="flex flex-wrap items-center gap-gutter-sm">
+                    <span data-design-text-token="body-md" class="font-body text-body-md text-light-on-surface">Audit log export</span>
+                    <span data-component-id="chip-outline" data-component-type="chip" data-component-variant="outline" class="inline-flex items-center rounded-full border border-light-outline bg-light-surface px-2.5 py-0.5 font-label text-label-sm text-light-on-surface-muted">
+                      <span data-design-text-token="label-sm">audit</span>
+                    </span>
+                    <span data-component-id="chip-outline" data-component-type="chip" data-component-variant="outline" class="inline-flex items-center rounded-full border border-light-outline bg-light-surface px-2.5 py-0.5 font-label text-label-sm text-light-on-surface-muted">
+                      <span data-design-text-token="label-sm">accounting</span>
+                    </span>
+                  </div>
+                  <span data-design-text-token="body-sm" class="font-body text-body-sm text-light-on-surface-muted tabular-nums">2 accounts · 3 mentions</span>
+                </div>
+                <span data-component-id="badge-medium" data-component-type="badge" data-component-variant="warning" role="status" class="shrink-0 inline-flex items-center rounded-full bg-priority-medium text-on-priority-medium px-2.5 py-0.5 font-label text-label-sm">
+                  <span data-design-text-token="label-sm">New</span>
+                </span>
+              </div>
+            </div>
+          </article>
+
+          <!-- Right Column: Latest from Claude -->
+          <article data-component-id="card-log" data-component-type="card" data-component-variant="outlined" class="lg:col-span-5 bg-light-surface border border-light-outline rounded flex flex-col">
+            <header class="px-gutter-lg py-gutter-md border-b border-light-outline flex items-center justify-between gap-gutter-md">
+              <h2 data-design-text-token="title-md" class="font-title text-title-md text-light-on-surface">Latest from Claude</h2>
+              <span data-design-text-token="eyebrow" class="font-eyebrow text-eyebrow uppercase text-accent">AGENT LOG</span>
+            </header>
+
+            <ul class="divide-y divide-light-outline">
+              <li class="px-gutter-lg py-3 flex items-start gap-2.5 font-mono text-mono-sm">
+                <span data-design-text-token="mono-sm" class="text-light-on-surface-muted tabular-nums shrink-0">10:42</span>
+                <span class="material-symbols-outlined text-body-md text-light-on-surface-muted shrink-0 mt-0.5" aria-hidden="true">settings</span>
+                <span data-design-text-token="mono-sm" class="text-light-on-surface">log_signal <span class="text-light-on-surface-muted">· Zippy Rides</span></span>
+              </li>
+
+              <li class="px-gutter-lg py-3 flex items-start gap-2.5 font-mono text-mono-sm">
+                <span data-design-text-token="mono-sm" class="text-light-on-surface-muted tabular-nums shrink-0">10:42</span>
+                <span class="material-symbols-outlined text-body-md text-light-on-surface-muted shrink-0 mt-0.5" aria-hidden="true">settings</span>
+                <span data-design-text-token="mono-sm" class="text-light-on-surface">upsert_feature_request <span class="text-light-on-surface-muted">· Scheduled Excel export of expense reports</span></span>
+              </li>
+
+              <li class="px-gutter-lg py-3 flex items-start gap-2.5 font-mono text-mono-sm">
+                <span data-design-text-token="mono-sm" class="text-light-on-surface-muted tabular-nums shrink-0">10:41</span>
+                <span class="material-symbols-outlined text-body-md text-light-on-surface-muted shrink-0 mt-0.5" aria-hidden="true">settings</span>
+                <span data-design-text-token="mono-sm" class="text-light-on-surface">add_person_fact <span class="text-light-on-surface-muted">· Kestrel Health</span></span>
+              </li>
+
+              <li class="px-gutter-lg py-3 flex items-start gap-2.5 font-mono text-mono-sm">
+                <span data-design-text-token="mono-sm" class="text-light-on-surface-muted tabular-nums shrink-0">10:38</span>
+                <span class="material-symbols-outlined text-body-md text-light-on-surface-muted shrink-0 mt-0.5" aria-hidden="true">settings</span>
+                <span data-design-text-token="mono-sm" class="text-light-on-surface">log_source <span class="text-light-on-surface-muted">· Tunebox Audio</span></span>
+              </li>
+
+              <li class="px-gutter-lg py-3 flex items-start gap-2.5 font-mono text-mono-sm">
+                <span data-design-text-token="mono-sm" class="text-light-on-surface-muted tabular-nums shrink-0">10:35</span>
+                <span class="material-symbols-outlined text-body-md text-light-on-surface-muted shrink-0 mt-0.5" aria-hidden="true">settings</span>
+                <span data-design-text-token="mono-sm" class="text-light-on-surface">find_requests <span class="text-light-on-surface-muted">· Lumen Jewels</span></span>
+              </li>
+            </ul>
+          </article>
+
+        </section>
+      </div>
+    </main>
+
+  </div>
+
+
+</body></html>

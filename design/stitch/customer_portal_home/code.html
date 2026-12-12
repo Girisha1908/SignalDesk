@@ -1,0 +1,186 @@
+<!DOCTYPE html><html lang="en"><head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Northwind Spend · Customer portal</title>
+  <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+  <script id="tailwind-config">/** @type {import('tailwindcss').Config} */
+globalThis.tailwind = globalThis.tailwind || {};
+globalThis.tailwind.config = {
+  darkMode: 'class',
+  theme: {
+    extend: {
+      colors: {
+        'accent': '#EA580C',
+        'accent-soft': '#FFEDE7',
+        'link': '#2563EB',
+        'evidence': '#8B5CF6',
+        'ink-inverse': '#FFFFFF',
+        'priority-high': '#DCFCE7',
+        'on-priority-high': '#15803D',
+        'priority-medium': '#FEF3C7',
+        'on-priority-medium': '#B45309',
+        'priority-low': '#F5F5F4',
+        'on-priority-low': '#57534E',
+        'light-surface': '#FFFFFF',
+        'light-on-surface': '#1C1917',
+        'light-surface-subtle': '#FAFAF9',
+        'light-on-surface-muted': '#78716C',
+        'light-outline': '#E7E5E4',
+      },
+      borderRadius: {
+        'sm': '4px',
+        'DEFAULT': '8px',
+        'md': '8px',
+        'lg': '12px',
+        'full': '9999px',
+      },
+      spacing: {
+        'gutter-xs': '4px',
+        'gutter-sm': '8px',
+        'gutter-md': '16px',
+        'gutter-lg': '24px',
+        'gutter-xl': '32px',
+        'section': '40px',
+        'page-margin': '40px',
+      },
+      fontFamily: {
+        'headline': ['"Source Serif 4"', 'sans-serif'],
+        'metric': ['"Source Serif 4"', 'sans-serif'],
+        'eyebrow': ['"JetBrains Mono"', 'sans-serif'],
+        'mono': ['"JetBrains Mono"', 'monospace'],
+        'title': ['"Inter"', 'sans-serif'],
+        'body': ['"Inter"', 'sans-serif'],
+        'label': ['"Inter"', 'sans-serif'],
+      },
+      fontSize: {
+        'headline-lg': ['32px', { lineHeight: '40px', letterSpacing: '-0.5px', fontWeight: '400' }],
+        'headline-sm': ['20px', { lineHeight: '28px', letterSpacing: '-0.2px', fontWeight: '500' }],
+        'metric-lg': ['32px', { lineHeight: '36px', letterSpacing: '-0.5px', fontWeight: '400' }],
+        'eyebrow': ['11px', { lineHeight: '16px', letterSpacing: '1.2px', fontWeight: '500' }],
+        'mono-sm': ['12px', { lineHeight: '18px', letterSpacing: '0px', fontWeight: '400' }],
+        'mono-xs': ['11px', { lineHeight: '16px', letterSpacing: '0px', fontWeight: '400' }],
+        'title-md': ['15px', { lineHeight: '22px', letterSpacing: '-0.1px', fontWeight: '600' }],
+        'body-md': ['14px', { lineHeight: '20px', letterSpacing: '0px', fontWeight: '400' }],
+        'body-sm': ['13px', { lineHeight: '18px', letterSpacing: '0px', fontWeight: '400' }],
+        'label-md': ['13px', { lineHeight: '18px', letterSpacing: '0px', fontWeight: '500' }],
+        'label-sm': ['12px', { lineHeight: '16px', letterSpacing: '0px', fontWeight: '500' }],
+      },
+      transitionDuration: {
+        'state-change': '120ms',
+        'surface-enter': '200ms',
+      },
+      transitionDelay: {
+        'state-change': '0ms',
+        'surface-enter': '0ms',
+      },
+      transitionTimingFunction: {
+        'state-change': 'ease-out',
+        'surface-enter': 'cubic-bezier(0.2, 0, 0, 1)',
+      },
+    },
+  },
+};
+if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
+</script>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&amp;family=JetBrains+Mono:wght@400;500&amp;family=Source+Serif+4:opsz,wght@8..60,400;8..60,500&amp;display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=block" rel="stylesheet">
+  <style>.material-symbols-outlined, .material-symbols-rounded, .material-symbols-sharp, .material-icons { display: inline-block; width: 1em; height: 1em; line-height: 1 !important; box-sizing: content-box; overflow: hidden; white-space: nowrap; direction: ltr; vertical-align: middle; }</style>
+</head>
+<body class="bg-light-surface text-light-on-surface font-body antialiased">
+  <div class="min-h-[1024px] flex flex-col justify-between bg-light-surface" data-stitch-vh="min-h-[1024px]===min-h-screen">
+
+    <div>
+      <!-- Simple Top Bar -->
+      <header class="border-b border-light-outline bg-light-surface">
+        <div class="max-w-5xl mx-auto px-gutter-xl py-4 flex flex-wrap items-center justify-between gap-gutter-md">
+          <div class="flex items-center gap-2.5">
+            <span class="w-7 h-7 rounded border border-light-outline bg-light-surface-subtle inline-flex items-center justify-center text-light-on-surface" aria-hidden="true">
+              <span class="material-symbols-outlined text-body-md">north_east</span>
+            </span>
+            <span data-design-text-token="label-md" class="font-label text-label-md text-light-on-surface">
+              Northwind Spend <span class="text-light-on-surface-muted font-body">· Customer portal</span>
+            </span>
+          </div>
+
+          <div class="flex flex-wrap items-center gap-2 font-body text-body-sm text-light-on-surface-muted">
+            <span data-design-text-token="label-sm" class="font-label text-label-sm text-light-on-surface">Zippy Rides</span>
+            <span aria-hidden="true">·</span>
+            <span data-design-text-token="mono-sm" class="font-mono text-mono-sm">ops@zippyrides.demo</span>
+            <span aria-hidden="true">·</span>
+            <a href="#logout" data-design-text-token="label-sm" class="font-label text-label-sm text-link hover:underline">Log out</a>
+          </div>
+        </div>
+      </header>
+
+      <!-- Main Content -->
+      <main class="max-w-3xl mx-auto px-gutter-xl py-section flex flex-col gap-gutter-lg">
+        <!-- Page Header -->
+        <div class="flex flex-col gap-gutter-xs pb-gutter-md border-b border-light-outline">
+          <span data-component-id="typography-eyebrow" data-component-type="typography" data-component-variant="eyebrow" data-design-text-token="eyebrow" class="font-eyebrow text-eyebrow uppercase text-light-on-surface-muted">CUSTOMER PORTAL · ZIPPY RIDES</span>
+          <h1 data-component-id="typography-display" data-component-type="typography" data-component-variant="display" data-design-text-token="headline-lg" class="font-headline text-headline-lg text-light-on-surface text-balance">What you asked for, and where it stands</h1>
+        </div>
+
+        <!-- Request Cards List -->
+        <section aria-label="Your requests" class="flex flex-col gap-gutter-md">
+
+          <!-- Card 1 -->
+          <article class="bg-light-surface border border-light-outline rounded p-gutter-lg flex flex-col gap-2.5">
+            <div class="flex flex-wrap items-center justify-between gap-gutter-sm">
+              <h2 data-design-text-token="title-md" class="font-title text-title-md text-light-on-surface">Auto-map GL codes on card spends</h2>
+              <span data-component-id="badge-planned" data-component-type="badge" data-component-variant="status" role="status" class="inline-flex items-center rounded-full bg-link/5 text-link px-2.5 py-0.5 font-label text-label-sm">
+                <span data-design-text-token="label-sm">Planned</span>
+              </span>
+            </div>
+            <p data-design-text-token="body-md" class="font-body text-body-md text-light-on-surface">
+              Planned for January. Your accountant will no longer type GL codes by hand.
+            </p>
+            <p data-design-text-token="body-sm" class="font-body text-body-sm text-light-on-surface-muted tabular-nums">
+              You raised this on 14 Nov 2026
+            </p>
+          </article>
+
+          <!-- Card 2 -->
+          <article class="bg-light-surface border border-light-outline rounded p-gutter-lg flex flex-col gap-2.5">
+            <div class="flex flex-wrap items-center justify-between gap-gutter-sm">
+              <h2 data-design-text-token="title-md" class="font-title text-title-md text-light-on-surface">Scheduled Excel export of expense reports</h2>
+              <span data-component-id="badge-planned" data-component-type="badge" data-component-variant="status" role="status" class="inline-flex items-center rounded-full bg-link/5 text-link px-2.5 py-0.5 font-label text-label-sm">
+                <span data-design-text-token="label-sm">Planned</span>
+              </span>
+            </div>
+            <p data-design-text-token="body-md" class="font-body text-body-md text-light-on-surface">
+              Planned for February. We&#39;ll email you when it ships.
+            </p>
+            <p data-design-text-token="body-sm" class="font-body text-body-sm text-light-on-surface-muted tabular-nums">
+              You raised this on 11 Dec 2026
+            </p>
+          </article>
+
+          <!-- Card 3 -->
+          <article class="bg-light-surface border border-light-outline rounded p-gutter-lg flex flex-col gap-2.5">
+            <div class="flex flex-wrap items-center justify-between gap-gutter-sm">
+              <h2 data-design-text-token="title-md" class="font-title text-title-md text-light-on-surface">Next-day reimbursement payouts</h2>
+              <span data-component-id="badge-high" data-component-type="badge" data-component-variant="success" role="status" class="inline-flex items-center rounded-full bg-priority-high text-on-priority-high px-2.5 py-0.5 font-label text-label-sm">
+                <span data-design-text-token="label-sm">Shipped</span>
+              </span>
+            </div>
+            <p data-design-text-token="body-md" class="font-body text-body-md text-light-on-surface">
+              Live since 1 Dec. Approved claims now pay out the next working day.
+            </p>
+            <p data-design-text-token="body-sm" class="font-body text-body-sm text-light-on-surface-muted tabular-nums">
+              You raised this on 15 Sep 2026
+            </p>
+          </article>
+
+        </section>
+      </main>
+    </div>
+
+    <!-- Muted Footer -->
+    <footer class="max-w-3xl w-full mx-auto px-gutter-xl py-gutter-lg">
+      <p data-design-text-token="body-sm" class="font-body text-body-sm text-light-on-surface-muted">Powered by SignalDesk</p>
+    </footer>
+
+  </div>
+
+
+</body></html>

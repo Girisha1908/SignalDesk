@@ -1,0 +1,12 @@
+{
+  "name": "signaldesk-css",
+  "private": true,
+  "description": "Builds app/static/tailwind.css from the templates. Only needed when templates change; the built file is committed.",
+  "scripts": {
+    "build:css": "tailwindcss -c tailwind.config.js -i app/static/src.css -o app/static/tailwind.css --minify"
+  },
+  "devDependencies": {
+    "@tailwindcss/forms": "0.5.9",
+    "tailwindcss": "3.4.17"
+  }
+}

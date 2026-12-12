@@ -1,0 +1,39 @@
+# Render blueprint: one web service. The database is Neon Postgres (DATABASE_URL).
+# Deploy: Render dashboard > New > Blueprint > pick this repo. Render asks for
+# every value marked "sync: false"; copy them from your local .env.
+services:
+  - type: web
+    name: signaldesk
+    runtime: python
+    plan: free            # sleeps after 15 min idle; see "Keeping it awake" in README.md
+    region: singapore     # next to the Neon database (ap-southeast-1)
+    buildCommand: pip install -r requirements.txt
+    # Migrate, seed the demo only if it is not there yet (a restart never wipes
+    # evaluators' work), then serve. --proxy-headers plus FORWARDED_ALLOW_IPS so
+    # redirects and cookies know the public URL is https.
+    startCommand: >-
+      alembic upgrade head &&
+      python -m scripts.seed --if-empty &&
+      uvicorn app.main:app --host 0.0.0.0 --port $PORT --proxy-headers
+    healthCheckPath: /healthz
+    envVars:
+      - key: PYTHON_VERSION
+        value: 3.12.8
+      - key: FORWARDED_ALLOW_IPS   # trust Render's proxy for X-Forwarded-Proto (https)
+        value: "*"
+      - key: DATABASE_URL          # Neon connection string
+        sync: false
+      - key: SECRET_KEY            # session cookies
+        generateValue: true
+      - key: BASE_URL              # e.g. https://signaldesk.onrender.com (no trailing slash)
+        sync: false
+      - key: DEMO_WORKSPACE_KEY    # the MCP key in the connector URL
+        sync: false
+      - key: DEMO_INBOUND_TOKEN    # for POST /inbound/<token>
+        sync: false
+      - key: DEMO_ADMIN_PASSWORD
+        sync: false
+      - key: DEMO_CUSTOMER_PASSWORD
+        sync: false
+      # Optional: SMTP_HOST, SMTP_PORT, SMTP_USER, SMTP_PASSWORD, SMTP_FROM to send
+      # real customer emails. Without them emails are only logged in the Outbox.
