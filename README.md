@@ -1,409 +1,248 @@
-<div align="center">
-
 # SignalDesk
 
-**Your customers already told you what to build. SignalDesk makes sure you heard it.**
+SignalDesk keeps every customer request with the customer's own words and the revenue behind it.
 
-Claude reads your calls, transcripts and emails and logs every feature request, upsell and churn risk into one shared board, each one backed by the customer's exact words and checked against the source.
+Your team's Claude reads call notes, transcripts and emails, and logs each feature request, opportunity and risk into SignalDesk through MCP. Every quote is checked against its source. Requests from different customers are merged into one, ranked by the yearly revenue asking for them, and each customer sees the outcome in their own private portal.
 
-![MCP](https://img.shields.io/badge/MCP-14_tools-EA580C)
-![No AI inside](https://img.shields.io/badge/AI_inside-none-1C1917)
-![Python](https://img.shields.io/badge/Python-3.12-2563EB)
-![FastAPI](https://img.shields.io/badge/FastAPI-HTMX-15803D)
-![Postgres](https://img.shields.io/badge/Postgres-pg__trgm-8B5CF6)
+SignalDesk has no AI inside. Claude runs in your own Claude account and reaches SignalDesk only through the MCP connector. Quote checking, duplicate detection, revenue ranking, emails and the weekly digest are plain Python, SQL and templates.
 
-[**Live app**](#-for-evaluators) · [**Demo video**](#-for-evaluators) · [**Connect Claude**](#-connect-claude-in-3-steps) · [**MCP tools**](#-mcp-tools) · [**User guide**](#-user-guide)
+## Contents
 
-</div>
+1. [Links](#links)
+2. [Demo logins](#demo-logins)
+3. [Connect Claude](#connect-claude)
+4. [Try it in five minutes](#try-it-in-five-minutes)
+5. [Using your own transcripts](#using-your-own-transcripts)
+6. [Prompts to use in Claude](#prompts-to-use-in-claude)
+7. [Features](#features)
+8. [MCP tools](#mcp-tools)
+9. [Privacy and permissions](#privacy-and-permissions)
+10. [Architecture](#architecture)
+11. [Run it locally](#run-it-locally)
+12. [Tests](#tests)
+13. [Deploy on Render](#deploy-on-render)
+14. [Troubleshooting](#troubleshooting)
 
----
+## Links
 
-### ❌ Without SignalDesk
-
-- A customer asks for something on a call. It lives in one CSM's notes and is forgotten by Friday.
-- Twelve accounts ask for the same feature in twelve different words, and nobody adds them up.
-- An AI summary says "the customer wants Excel exports", but nobody can show where they said it.
-- The customer never hears back, so they ask again on the renewal call, annoyed.
-
-### ✅ With SignalDesk
-
-- You paste a call note into Claude and say **"Log the signals from this in SignalDesk."** Requests, opportunities and risks appear in the app in seconds.
-- Every signal carries a **verbatim quote**, and SignalDesk checks it against the source text: **✓ Quote verified**, **Close match**, or **⚠ Not in source**.
-- The same request from three accounts becomes **one request with three pieces of evidence**, ranked by the **ARR asking for it** (₹51L).
-- When you ship it, an admin confirms an email and the customer sees **"Shipped"** in their own private portal. They see no quotes, no revenue and no other customers.
-
-> **No AI inside.** SignalDesk holds no model SDK, key or API call. Claude runs in *your own* Claude account and talks to SignalDesk only through MCP tools. Quote checking, duplicate detection and revenue weighting are plain Python and SQL.
-
----
-
-## 📋 For evaluators
-
-| | |
+| What | Link |
 | --- | --- |
-| **Demo video** | `<DEMO_VIDEO_URL>` (5-minute walkthrough) |
-| **Website** | `<LIVE_URL>/` (what SignalDesk does, with links to the team app and the customer portal; no logins or keys) |
-| **Live application** | `<LIVE_URL>/app` (team app) · `<LIVE_URL>/portal/login` (customer portal) |
-| **MCP server** | `<LIVE_URL>/mcp/k/<DEMO_WORKSPACE_KEY>` (No sign-in) · `<LIVE_URL>/mcp` (API key sign-in) |
-| **MCP setup** | [Connect Claude in 3 steps](#-connect-claude-in-3-steps), then [try the 2-minute demo](#-the-2-minute-demo) |
+| Website | https://signaldesk-dam8.onrender.com |
+| Team app | https://signaldesk-dam8.onrender.com/app/login |
+| Customer portal | https://signaldesk-dam8.onrender.com/portal/login |
+| MCP server (no sign-in) | `https://signaldesk-dam8.onrender.com/mcp/k/<workspace key>` |
+| MCP server (API key) | `https://signaldesk-dam8.onrender.com/mcp` with the header `Authorization: Bearer <workspace key>` |
+| Sample inputs | https://signaldesk-dam8.onrender.com/samples.zip |
+| Health check | https://signaldesk-dam8.onrender.com/healthz |
+| Product spec | [docs/SPEC.md](docs/SPEC.md) |
 
-### Demo credentials
+The workspace key and the demo passwords are in the submission, not in this public repository. The app runs on Render's free plan, which sleeps after 15 minutes without visits; the first request after that takes 30 to 50 seconds.
 
-All accounts are demo accounts in **Northwind Spend**, a made-up spend-management company (corporate cards, expense reports) with five fictional customers.
+## Demo logins
 
-| Who | Log in at | Email | Password | What they can do |
-| --- | --- | --- | --- | --- |
-| **Team admin** | `/app/login` | `admin@northwind.demo` | `<DEMO_ADMIN_PASSWORD>` | Everything, including portal visibility, emails, customer logins and Reset demo data |
-| **Team member** | `/app/login` | `liam@northwind.demo` | same as admin | Edit signals and requests; cannot publish to customers |
-| **Customer** (Zippy Rides) | `/portal/login` | `ops@zippyrides.demo` | `<DEMO_CUSTOMER_PASSWORD>` | Sees only Zippy Rides' visible requests |
+The live app runs a made-up company, **Northwind Spend**, a spend-management platform (corporate cards, expense reports, vendor payments) with five fictional customers: Zippy Rides, Kestrel Health, Lumen Jewels, Tunebox Audio and Deskhive Coworking.
 
-> To start from a clean slate at any time, log in as the admin and open **Settings → Demo data → Reset demo data**.
+| Role | Log in at | Email | What they can do |
+| --- | --- | --- | --- |
+| Team admin | `/app/login` | `admin@northwind.demo` | Everything, including portal visibility, customer emails, customer logins and resetting the demo |
+| Team member | `/app/login` | `liam@northwind.demo` | Edit signals, requests and tasks |
+| Customer (Zippy Rides) | `/portal/login` | `ops@zippyrides.demo` | See Zippy Rides' visible requests only |
 
----
+To start again from a clean demo, log in as the admin and open **Settings > Demo data > Reset demo data**.
 
-## 🔌 Connect Claude in 3 steps
+## Connect Claude
 
-SignalDesk is a remote MCP server over streamable HTTP. A workspace key identifies your workspace, and you can send it either way:
+### Claude on the web or the desktop app
 
-| Option | URL | When to use it |
-| --- | --- | --- |
-| **No sign-in** (simplest) | `<LIVE_URL>/mcp/k/<workspace key>` | Paste one URL and you're done |
-| **API key** | `<LIVE_URL>/mcp` with header `Authorization: Bearer <workspace key>` | Keeps the key out of the URL |
+1. Open **Settings > Connectors > Add custom connector**.
+2. Name it **SignalDesk**, paste the no sign-in MCP link, choose **No sign-in**, and save. To keep the key out of the URL, paste `https://signaldesk-dam8.onrender.com/mcp` instead, choose **API key**, and paste the key.
+3. Start a new chat, turn on SignalDesk in the tools menu under the message box, and ask: "What's in my SignalDesk workspace?"
 
-Both reach the same workspace, and an unknown key gets `401`.
-
-### Claude (web or desktop)
-
-1. Open **Settings → Connectors → Add custom connector**.
-2. Name it **SignalDesk** and paste the **No sign-in** URL. Or paste `<LIVE_URL>/mcp`, choose **API key** sign-in, and paste the key.
-3. In a new chat, switch the **SignalDesk** connector on from the tools menu, and ask: *"What's in my SignalDesk workspace?"*
-
-> On a Claude Team or Enterprise plan, an organization owner may need to add the connector. Claude Code (below) needs no admin.
+On Claude Team and Enterprise plans, an organization owner may need to add the connector first.
 
 ### Claude Code
 
 ```bash
-claude mcp add --scope user --transport http signaldesk <LIVE_URL>/mcp \
+claude mcp add --scope user --transport http signaldesk https://signaldesk-dam8.onrender.com/mcp \
   --header "Authorization: Bearer <workspace key>"
-claude mcp list        # should show: signaldesk ... ✔ Connected
+claude mcp list
 ```
 
-Start a new Claude Code session and type `/mcp` to see the 14 SignalDesk tools.
+Start a new session and type `/mcp` to see the 16 SignalDesk tools.
 
-### Running locally
+## Try it in five minutes
 
-Claude Code can talk to `http://127.0.0.1:8010/mcp` directly, so you don't need a tunnel ([run it locally](#-run-it-locally)). Claude on the web needs HTTPS, so expose the local app with `ngrok http 127.0.0.1:8010` and use the ngrok URL.
+The [samples](samples/) folder holds three conversations from three different customers. Each asks for the same report in different words. Admins can also download them from the Overview page.
 
----
+1. **Log a call.** Paste [`samples/call_note.txt`](samples/call_note.txt) into Claude and say "Log the signals from this in SignalDesk." Claude saves the call note, logs each signal with the customer's exact words, and replies with links into the app.
+2. **Check the evidence.** In the team app, open **Requests > Scheduled Excel export of expense reports**. The quote is marked *Quote verified*. Click **View source** to see it highlighted in the call note.
+3. **Watch duplicates merge.** Paste [`samples/transcript.txt`](samples/transcript.txt) and [`samples/email.txt`](samples/email.txt) the same way. They add evidence to the same request instead of creating new ones: 3 accounts and ₹51L of yearly revenue.
+4. **Process the inbox.** Say "Process my SignalDesk inbox." A queued Tunebox Audio call adds a fourth account.
+5. **Tell the customer.** On the request, set **Status** to *Shipped*, write a **Note for customers**, and turn on **Visible in customer portal**. Preview the email to `ops@zippyrides.demo`, click **Confirm and send**, and open the **Outbox**. In demo mode emails are logged, not sent.
+6. **Be the customer.** In a private window, log in to the portal as `ops@zippyrides.demo`. Zippy Rides sees the request as *Shipped* with your note, and nothing else: no quotes, no revenue, no other customers.
 
-## 🎬 The 2-minute demo
+## Using your own transcripts
 
-The repo ships three sample inputs in [`samples/`](samples/). They come from three different customers, and each asks for the **same thing in different words**.
+Any meeting transcript, call note or email works, not just the samples.
 
-**1. Log three conversations.** In Claude, paste [`samples/call_note.txt`](samples/call_note.txt) and say:
+- **In Claude:** paste the text or attach the file and say "Log the signals from this in SignalDesk."
+- **Through the Inbox:** in the team app, open **Inbox > Add to inbox**, paste the text or upload a `.txt`, `.vtt` or `.md` file, and later ask Claude to "Process my SignalDesk inbox."
+- **By email:** a mail forwarder can post to `/inbound/<inbound token>` (see [docs/SPEC.md](docs/SPEC.md)). The sender's domain is matched to an account.
 
-```
-Log the signals from this in SignalDesk.
-```
+If the customer isn't one of the existing accounts, Claude creates it. A single text can be up to 200 KB (several hours of talk); split anything longer. Audio and video need to be exported as a transcript first; `.vtt` caption files from Zoom, Meet or Teams work.
 
-Then do the same with [`samples/transcript.txt`](samples/transcript.txt) and [`samples/email.txt`](samples/email.txt). Each signal comes back **✓ Quote verified**.
+## Prompts to use in Claude
 
-**2. See one request, not three.** Open **Requests**. You'll see *"Scheduled Excel export of expense reports: 3 accounts · ₹51L ARR"*. If Claude tried to create it twice, the server held the duplicate back and pointed Claude at the existing request.
-
-**3. Process the inbox.** In Claude:
-
-```
-Process my SignalDesk inbox.
-```
-
-A queued Tunebox Audio call note adds a **4th account** (₹63L ARR).
-
-**4. Close the loop.** Open the request, set **Status → Shipped**, write a **Note for customers**, and switch **Visible in customer portal** on. The *Email customers* box previews the email to `ops@zippyrides.demo`. Click **Confirm and send**, then open **Outbox**.
-
-**5. Be the customer.** In a private window, log in at `/portal/login` as `ops@zippyrides.demo`. Zippy Rides sees the request as *Shipped* with your note. There are no quotes, no ARR, and nothing about Kestrel Health, Lumen Jewels or Tunebox Audio.
-
----
-
-## 💬 What to ask Claude
-
-Copy any of these into Claude with the SignalDesk connector on.
-
-| You say | Claude does |
+| Prompt | What Claude does |
 | --- | --- |
-| *"Log the signals from this in SignalDesk."* + a pasted note | `whoami` → `list_accounts` → `log_source` → `log_signal` → `find_requests` → `upsert_feature_request`, then replies with app links |
-| *"Process my SignalDesk inbox."* | `get_inbox`, then a `log_source` (linked to the item) and signals for each item, and `ignore_inbox_item` for noise |
-| *"Show my SignalDesk board."* | `get_board`: top requests by ARR, open opportunities and risks, open tasks |
-| *"How many accounts are asking for Excel exports, and how much ARR?"* | `find_requests` → counts and ARR |
-| *"What do we know about Kestrel Health's decision makers?"* | `get_board` for the account. The people facts are in the app's dark fact table |
-| *"Kestrel's contract is ₹24 lakh a year. Update it."* | `set_account_arr` |
-| *"Create a task to call Lumen about the free-plan offer by Friday."* | `create_task`, which lands in the Action Centre |
-| *"That quote isn't exact. Fix it with the words from the email."* | `update_signal_quote`, which checks the quote again |
+| "Log the signals from this in SignalDesk." (with a pasted note) | Saves the source, logs each signal with its exact quote, files or merges requests, replies with links |
+| "Process my SignalDesk inbox." | Works through every queued item and ignores the ones with no customer signal |
+| "Show my SignalDesk board." | Top requests by revenue, open opportunities, risks and tasks |
+| "Which customers are waiting on us for an update?" | Customers on planned or building requests who haven't heard from you in 30 days or more |
+| "What happened this week?" | The weekly digest: new requests, new risks, revenue at risk, top requests, who is waiting |
+| "How many accounts want Excel exports, and how much revenue is behind it?" | Finds the request and reports its accounts and revenue |
+| "Kestrel Health's contract is ₹24 lakh a year." | Records the account's yearly revenue |
+| "Create a task to call Lumen Jewels about the free-plan offer by Friday." | Adds a task to the Action Centre |
+| "That quote isn't exact. Fix it with the words from the email." | Replaces the quote and checks it against the source again |
 
----
+## Features
 
-## 📖 User guide
+### Team app (`/app`)
 
-SignalDesk has four kinds of user. Here's what each one does and where.
-
-| Who | Works in | Main job |
-| --- | --- | --- |
-| **CSM** (team member) | Claude, then the app | Turn calls and emails into signals without retyping them |
-| **Product lead** | The app | See which requests matter most, by revenue and accounts, with proof |
-| **Admin** | The app | Connect Claude, choose what customers see, confirm emails, manage logins and categories |
-| **Customer contact** | The portal | See what happened to the requests they raised |
-
-### User flows
-
-**CSM: from a call to the board**
-1. Paste the call note into Claude (or drop it in the **Inbox** for later) and ask Claude to log it.
-2. Claude logs the source with its full text, then each signal with an exact quote, a priority, a V/A/C tag and a category.
-3. In **Signals**, fix anything Claude got wrong: **Edit** changes the title, priority, tag or category (the quote stays locked), **Dismiss selected** removes noise, and **→ Create task** turns an opportunity or risk into a task in one click.
-
-**Product lead: deciding what to build**
-1. **Requests** is sorted by **ARR asking** (or switch to **Accounts**). Filter by status, or search.
-2. Open a request to read every quote with its account, source and date. **View source** shows the full call note with the quote highlighted.
-3. Set the **Status** (New → Planned → Building → Shipped, or Declined), edit the description and impact, and merge duplicates.
-
-**Admin: telling customers**
-1. On a request, write a **Note for customers** and an optional **Title customers see**.
-2. Flip **Visible in customer portal** (it asks you to confirm), or use **Push all to portal** on the Requests list for every non-*New* request in the current filter.
-3. When the status is *Planned* or *Shipped*, the **Email customers** box previews who gets what. **Confirm and send** queues one email per contact, and nobody gets the same email twice.
-
-**Customer: checking in**
-1. Log in at `/portal/login`.
-2. See *"What you asked for, and where it stands"*: title, status, the team's note, and "You raised this on…".
-
-### The app, screen by screen
-
-| Screen | What's there |
+| Screen | What it shows |
 | --- | --- |
-| **Overview** | Five metric cards: Open requests, **ARR behind open requests**, Opportunities, Risks, and **Verified %** (quotes found word for word in their source). Also the top 5 requests by ARR and the latest Claude activity |
-| **Inbox** | **Add to inbox**: paste text or upload `.txt`, `.vtt` or `.md`, pick the kind and optionally the account. *Unprocessed* and *Processed* tabs. The left menu shows the unprocessed count |
-| **Requests** | Table with ARR, accounts, mentions, urgency, status and a portal switch per row. Status tabs, search, sort by ARR or Accounts, **Push all to portal** (admin) |
-| **Request detail** | Left: editable description, why they need it, urgency, classification, impact type, status, customer note, customer title, portal switch. Middle: **Evidence (n)** (every quote with its quote chip, *View source* and *Edit*), a **Claude summary** tab, and CSV export. Right: ARR asking, mentions, accounts, first mentioned, the **Email customers** preview, **Possible duplicates** with *Merge into this request*, and a manual merge form |
-| **Signals** | *Opportunities* and *Risks* tabs, filter by category, signal cards (priority, account, title, quote, category chip, V/A/C tag, quote chip, View source, date, → Create task, Edit), Dismiss selected |
-| **Accounts** | Every account with open requests, opportunities, risks and last signal date |
-| **Account detail** | ARR (admins can edit), metric cards, **People** with the dark fact table (Fact · Detail · Tag · Source), this account's signals, the requests it backs with its quotes, and its sources |
-| **Source** | The full call note, transcript or email, with the selected quote highlighted |
-| **Action Centre** | Tasks with a done checkbox, an owner picker, the due date and a link to the signal they came from |
-| **Outbox** | Every customer email with its status: *queued*, *sent*, *logged* (demo mode) or *failed*. Click one to read the full email |
-| **Activity** | One line per write, grouped by day: Claude's tool calls and your team's edits |
-| **Settings** | Connect Claude, inbound email, customer emails, signal categories, customer logins, team, demo data. See below |
+| Overview | Open requests, revenue behind them, opportunities, risks, verified-quote share, customers waiting, revenue at risk, top requests and recent Claude activity. Admins also see a "Try it in Claude" panel with the test prompts |
+| Inbox | Conversations queued for Claude, with an upload form |
+| Requests | All requests with revenue, accounts, mentions, status and a portal switch; tabs by status, including *Waiting on us* |
+| Request detail | Description and impact, every quote with its source, the Claude summary, possible duplicates with a merge button, and the customer email preview |
+| Signals | Opportunities and risks with their category, quote check and a one-click task |
+| Accounts | Each customer with its revenue, people, signals, requests and sources |
+| Action Centre | Tasks with owner and due date |
+| Monday digest | The weekly summary, sent to the team every Monday at 9:00 IST |
+| Outbox | Every customer and digest email with its status |
+| Activity | One line for every change, by Claude or by a person |
+| Settings | Connector status, inbound email, signal categories, customer logins, team and demo reset |
 
-### Tags and quote chips
+### Quote checks
 
-| Mark | Meaning |
+Every quote is compared with the full text of its source.
+
+| Result | Meaning |
 | --- | --- |
-| **V** | Verified: the source states it |
-| **A** (orange) | Our assumption: Claude inferred it |
-| **C** (orange) | Confirm with the customer |
-| **✓ Quote verified** (green) | The quote appears word for word in the source (case, spacing and curly quotes don't matter) |
-| **Close match** (amber) | 90% or more similar to a passage in the source. *View source* highlights the passage |
-| **⚠ Not in source** (red) | Not found in the source. Claude is told to fix it with `update_signal_quote` |
+| Quote verified | The words appear in the source exactly (ignoring case, spacing and quote marks) |
+| Close match | At least 90% similar to a passage in the source |
+| Not in source | Not found; Claude is asked to correct it |
 
-### ⚙️ Settings, in detail
+### Duplicate detection
 
-Open **Settings** from the left menu. Members can see most of it; the admin-only parts are marked.
+Before Claude creates a request, SignalDesk compares its title with every open request using Postgres trigram similarity. At 45% or more it creates nothing and returns the likely matches, so Claude adds the evidence to the existing request instead.
 
-**Connect Claude** *(admin)*
-- **Connector URL (API key sign-in):** `<LIVE_URL>/mcp`, with a **Copy** button.
-- **Connector URL (no sign-in):** shown masked, e.g. `…/mcp/k/••••••••pp2U`. Only the last four characters of the key are ever stored in clear, so the full key is never displayed. It's in your setup instructions.
-- **Status:** *Connected* with the time of Claude's last write, or *Not connected yet*.
-- **Three steps:** how to add the connector in Claude.
+### Revenue ranking
 
-**Inbound email.** Forward emails into the Inbox from any mail forwarder or Zapier:
+Each request's revenue is the sum of the yearly contract values of the distinct accounts asking for it. It is computed on the fly and shown in Indian format (₹42L, ₹1.2Cr).
 
-```bash
-curl -X POST <LIVE_URL>/inbound/<inbound token> \
-  -H "Content-Type: application/json" \
-  -d '{"from": "Priya Nair <priya.nair@lumenjewels.demo>",
-       "subject": "Card limits for festive season",
-       "text": "Can we raise card limits for store managers in October?",
-       "received_at": "2026-12-11T09:30:00Z"}'
-```
+### Closing the loop
 
-The sender's email domain is matched to an account (here Lumen Jewels). A bad token gets `401`, and bodies over 200 KB get `413`.
+When a request is planned or shipped, an admin previews the email to every contact on the accounts that asked and confirms before anything is sent. With SMTP settings, emails go out; without them they are logged in the Outbox. Customers see the status in their portal.
 
-**Customer emails.** Shows **Live (SMTP)** when `SMTP_*` settings exist, or **Demo mode (logged only)**, where emails appear in the Outbox without being sent.
+### Waiting on us and the Monday digest
 
-**Signal categories.** Every workspace has its own categories for opportunities and risks; Northwind Spend uses *expansion, upsell, contract, integration, competitor, adoption*. This is how you control what Claude can file signals under:
-- **Add:** type a name, choose *Opportunities*, *Risks* or *Both*, and click **Add**. Claude can use it right away; it shows up in `whoami`.
-- **Rename:** edit the name in its row and click **Rename**. Signals keep their category.
-- **Archive:** Claude stops using the category. Old signals keep the label. **Restore** brings it back.
-- **Approve or reject Claude's suggestions:** when nothing fits, Claude may *suggest* a category (e.g. *renewal*). It appears at the top, highlighted, marked **SUGGESTED BY CLAUDE**. **Approve** makes it active; **Reject** archives it.
-- Claude can never approve, rename or archive categories. Only people can.
+SignalDesk tracks how long each customer on a planned or building request has gone without an update (30 days by default, set with `STALE_AFTER_DAYS`), and offers a one-click update email. The Monday digest summarises the last seven days for the team; a GitHub Actions workflow sends it every Monday.
 
-**Customer portal logins** *(admin)*: **Create login** takes an account, contact email, name and a password of 8+ characters. That customer will see only their account's visible requests.
+## MCP tools
 
-**Team:** everyone on the team and their role.
+| Tool | Purpose |
+| --- | --- |
+| `whoami` | Workspace, currency, counts, active categories and the logging rules |
+| `list_accounts` | Find an account before creating one |
+| `upsert_account` | Create an account, or return the existing one if the name or domain matches |
+| `set_account_arr` | Record an account's yearly contract value |
+| `log_source` | Save a call note, transcript, email or inbox item with its full text |
+| `log_signal` | Log a request, opportunity or risk with the customer's exact quote |
+| `update_signal_quote` | Correct a quote and check it again |
+| `find_requests` | Search existing requests by similarity |
+| `upsert_feature_request` | Create a request or add evidence to one; returns possible duplicates |
+| `add_person_fact` | Record a fact about a stakeholder |
+| `create_task` | Add a follow-up to the Action Centre |
+| `get_board` | Top requests, opportunities, risks and tasks, for the workspace or one account |
+| `get_inbox` | List unprocessed inbox items with their text |
+| `ignore_inbox_item` | Mark an inbox item as having no customer signal |
+| `list_waiting` | Customers waiting on planned or building requests |
+| `get_digest` | This week's digest |
 
-**Demo data** *(admin)*: **Reset demo data** puts Northwind Spend back to its starting state and logs everyone out.
+Every tool returns compact JSON with an `app_url` so Claude can link straight into the app, and every write appears in Activity.
 
----
+## Privacy and permissions
 
-## 🧰 MCP tools
+**People only.** No MCP tool can change a request's status, show a request to customers, send email, approve or rename signal categories, create logins or read keys. No tool accepts a status or portal-visibility argument.
 
-### Quick reference
+**Customer portal.** A customer sees a request only when it is switched visible and at least one of its quotes came from their own account. They see the title, status, the team's note and the date they first raised it. They never see quotes, summaries, revenue, other customers, people or tasks, and every `/app` page returns 403 for them.
 
-| Tool | Best for | Returns |
-| --- | --- | --- |
-| `whoami` | Starting every session | Workspace, currency, counts, inbox count, active categories, the logging rules |
-| `list_accounts` | Finding an account before creating one | id, name, domain, ARR |
-| `upsert_account` | Adding a new customer safely | Account id (the existing one if the name or domain matches) |
-| `set_account_arr` | Recording a contract value | The account with its ARR |
-| `log_source` | Each call note, transcript or email (or inbox item) | Source id |
-| `log_signal` | Each request, opportunity or risk, with its quote | Signal id, **quote_status**, similar requests |
-| `update_signal_quote` | Fixing a quote that wasn't found in the source | The new quote_status |
-| `find_requests` | Checking for an existing request before creating one | Matches ranked by similarity, with accounts and ARR |
-| `upsert_feature_request` | Creating a request or adding evidence to one | Request id, mentions, accounts, ARR, or **possible_duplicates** |
-| `add_person_fact` | Stakeholder intel for the fact table | Person id, fact id |
-| `create_task` | Follow-ups for the Action Centre | Task id |
-| `get_board` | "What's hot?" for the workspace or one account | Top requests by ARR, opportunities, risks, tasks |
-| `get_inbox` | Processing queued calls and emails | Unprocessed items with their full text |
-| `ignore_inbox_item` | Clearing items with no customer signal | The item's status |
+**Workspaces.** Every query is filtered by workspace. A key, token or login reaches only its own workspace.
 
-Every tool returns compact JSON with an `app_url`, so Claude can link you straight into SignalDesk. Every write appears in **Activity** with the tool name.
+**Secrets.** Only SHA-256 hashes of the workspace key and inbound token are stored. Passwords are hashed with bcrypt.
 
-### Tool reference
-
-`*` = required.
-
-#### `whoami`
-Call first in every session. **Returns** the workspace name and `currency` (INR); counts of accounts, open requests, opportunities, risks, tasks and unprocessed inbox items; the **active categories** with what each applies to; and the logging rules.
-
-#### `list_accounts`
-`query`: optional text matched against name and domain. **Returns** `id, name, domain, arr`.
-> *"Is Zippy Rides already in SignalDesk?"*
-
-#### `upsert_account`
-`name*`, `domain`, `segment`. Returns the **existing** account if the name (any case) or domain matches; otherwise creates one.
-
-#### `set_account_arr`
-`account_id*`, `arr*` (whole rupees per year, e.g. `2400000` = ₹24L). Logged in Activity.
-> *"Kestrel Health's contract is ₹24 lakh a year."*
-
-#### `log_source`
-`account_id*`, `kind*` (`call` · `transcript` · `email` · `chat` · `other`), `title*`, `body` (the **full text**, up to 200 KB; quotes are checked against it), `occurred_at` (ISO date), `url`, `inbox_item_id`.
-With `inbox_item_id`, the body defaults to the inbox item's text, and the item is marked *processed* and linked to the new source.
-
-#### `log_signal`
-`account_id*`, `source_id*`, `type*` (`request` · `opportunity` · `risk`), `title*`, `quote*` (the customer's exact words), `summary`, `priority` (`high` · `medium`* · `low`), `tag` (`V`* · `A` · `C`), `category`, `suggested_category`.
-- Refuses an empty quote or a missing source.
-- Opportunities and risks need an **active** `category` that fits their type (any letter case). If none fits, pass `suggested_category`; a person approves it in Settings.
-- **Returns** the signal id, `quote_status` and `quote_score`. For a `request`, it also returns up to 5 similar existing requests (or the open requests, when no title is close).
-- When the quote isn't in the source, the response says: *"Quote not found in source. Copy the customer's exact words from the source and update the signal."*
-
-#### `update_signal_quote`
-`signal_id*`, `quote*`. Replaces the quote and checks it against the source again.
-
-#### `find_requests`
-`query*`. Ranked by Postgres trigram similarity. **Returns** `id, title, similarity, mentions, accounts, arr, status` for each match.
-> *"Has anyone else asked for Excel exports?"*
-
-#### `upsert_feature_request`
-Either `request_id` (add evidence to an existing request) or `title` plus optional `description`, `why_needed`, `urgency`, `classification` (`blocker` · `scale_blocker` · `nice_to_have`) and `impact_type`. Also: `evidence_signal_ids`, `claude_summary`, `confirm_new`.
-- **Server-side de-duplication:** if an open request's title is 45% or more similar, nothing is created. Claude gets `possible_duplicates` (id, title, similarity, accounts, ARR) and is told to add the evidence to one of them, or to call again with `confirm_new=true` if it's truly different.
-- Never sets status or anything customers see.
-
-#### `add_person_fact`
-`account_id*`, `person_name*`, `fact*`, `person_title`, `deal_role` (`decides` · `pays` · `uses` · `blocks` · `unknown`), `detail`, `tag`, `source_id`. The person is matched by name, ignoring Dr./Mr./Ms., so "Anil Rao" finds "Dr. Anil Rao".
-> *"The CFO signs off anything above ten lakh."* becomes a **V** fact on Dr. Anil Rao.
-
-#### `create_task`
-`account_id*`, `title*`, `signal_id`, `due_date` (ISO date). Lands in the **Action Centre**.
-
-#### `get_board`
-`account_id`: optional; leave it out for the whole workspace. **Returns** top requests (by ARR, with accounts and mentions), open opportunities and risks, and open tasks.
-
-#### `get_inbox`
-`limit` (default 10). **Returns** unprocessed items, oldest first: `id, kind, title, account, received_at, body`.
-
-#### `ignore_inbox_item`
-`inbox_item_id*`, `reason*`. Marks the item *ignored* and records the reason in Activity.
-
-### What Claude can't do
-
-These stay with people, by design and by test:
-
-- Change **portal visibility** or **request status**. No tool takes a `status` or `portal_visible` argument.
-- Send customer **emails**.
-- Approve, rename or archive **categories**.
-- Create **logins** or see **keys**.
-- Read or write **another workspace's** data.
-
----
-
-## 🔒 Privacy and trust
-
-- **Workspace isolation:** every query filters by `workspace_id`. A key, an inbound token or a login only ever reaches its own workspace.
-- **Portal rules:** a customer sees a request only if it's switched visible **and** at least one quote behind it came from their own account. They see the title, status, note and date, and never quotes, summaries, ARR, quote status, other accounts, people or tasks. Customers get `403` on every `/app` page.
-- **Keys:** only SHA-256 hashes of the workspace key and inbound token are stored.
-- **Every write is logged** in Activity, by Claude or by a person.
-- **Tests:** these rules are covered by tests that run before deploy (`tests/test_phase4_privacy.py`).
-
----
-
-## 🏗️ Architecture
+## Architecture
 
 One Python service, one Postgres database, one deploy.
 
 ```
- Your Claude ───MCP (streamable HTTP)───▶ /mcp            ┐
- Your team ─────browser─────────────────▶ /app            ├──▶ app/services/ ──▶ Postgres (Neon)
- Your customers ─browser────────────────▶ /portal         │      (every write → activity)
- Mail forwarder ─JSON───────────────────▶ /inbound/<token>┘
+Claude (MCP, streamable HTTP)  ->  /mcp               \
+Team (browser)                 ->  /app                |->  app/services/  ->  Postgres (Neon)
+Customers (browser)            ->  /portal             |    (every write adds an activity row)
+Mail forwarder (JSON)          ->  /inbound/<token>   /
 ```
 
 | Layer | Choice |
 | --- | --- |
-| Web | FastAPI, Jinja2, HTMX for in-place edits, Tailwind (built CSS committed, no Node at deploy) |
-| MCP | Official MCP Python SDK v2 (`MCPServer`, formerly FastMCP), streamable HTTP, stateless, JSON responses |
-| Data | SQLAlchemy 2 + Alembic on Postgres, with `pg_trgm` for duplicate detection |
-| Auth | MCP: bearer key or secret-path key (hash lookup). Web: signed session cookie, bcrypt, roles admin / member / customer |
-| Email | Python `smtplib` in a background task, or logged only (demo mode) |
+| Web | FastAPI, Jinja2, HTMX, Tailwind (the built CSS is committed, so the deploy needs no Node) |
+| MCP | Official MCP Python SDK v2 (`MCPServer`), streamable HTTP, stateless, JSON responses |
+| Data | SQLAlchemy 2 and Alembic on Postgres, with `pg_trgm` for duplicate detection |
+| Auth | MCP: bearer key or secret-path key. Web: signed session cookie, bcrypt, roles admin, member and customer |
+| Email | `smtplib` in a background task, or logged only in demo mode |
 
-The core rule: **MCP tools and web routes both call `app/services/`**, so the same validation and activity logging apply whether Claude or a person makes the change.
+MCP tools and web routes both call `app/services/`, so Claude and people go through the same checks and the same activity log.
 
 ```
 app/
-  main.py          app entry: /mcp dispatch, routers, sessions
-  mcp_server.py    the 16 tools and Claude's instructions
+  main.py          entry point: /mcp dispatch, routers, sessions
+  mcp_server.py    the 16 MCP tools and Claude's instructions
   services/        signals, requests, accounts, tasks, activity, categories, users,
-                   workspace, quotes, outbox, inbox
-  routes/          team.py (/app), htmx.py (/app/x edits), portal.py, inbound.py
-  templates/       base, components, team, portal
-migrations/        Alembic 0001 → 0003
+                   workspace, quotes, outbox, inbox, waiting, digest
+  routes/          site, team, htmx, portal, inbound, cron
+  templates/       site, team, portal, components
+migrations/        Alembic 0001 to 0005
 scripts/seed.py    the Northwind Spend demo
-samples/           three demo inputs
-tests/             135 tests
+samples/           the three demo conversations
+tests/             162 tests
 docs/SPEC.md       the full product spec
 ```
 
----
+## Run it locally
 
-## 💻 Run it locally
-
-You need Python 3.12 and a Postgres database (the project uses [Neon](https://neon.tech)).
+Requirements: Python 3.12 and a Postgres database (the project uses [Neon](https://neon.tech)).
 
 ```bash
 python -m venv .venv
-.venv\Scripts\activate                 # macOS/Linux: source .venv/bin/activate
+.venv\Scripts\activate          # macOS/Linux: source .venv/bin/activate
 pip install -r requirements.txt
-copy .env.example .env                 # macOS/Linux: cp .env.example .env
+copy .env.example .env          # macOS/Linux: cp .env.example .env
 ```
 
 Fill in `.env`:
 
-| Variable | What it is |
+| Variable | Purpose |
 | --- | --- |
 | `DATABASE_URL` | Postgres connection string |
-| `TEST_DATABASE_URL` | A **separate** database for tests (they drop every table) |
-| `SECRET_KEY` | Random 32+ characters for session cookies |
-| `BASE_URL` | Where the app runs, e.g. `http://127.0.0.1:8010` |
-| `DEMO_WORKSPACE_KEY`, `DEMO_INBOUND_TOKEN` | The MCP key and inbound token (only hashes are stored) |
+| `TEST_DATABASE_URL` | A separate database for tests (they drop every table) |
+| `SECRET_KEY` | 32 or more random characters, for session cookies |
+| `BASE_URL` | Where the app runs, for example `http://127.0.0.1:8010` |
+| `DEMO_WORKSPACE_KEY`, `DEMO_INBOUND_TOKEN` | The MCP key and inbound token (only their hashes are stored) |
 | `DEMO_ADMIN_PASSWORD`, `DEMO_CUSTOMER_PASSWORD` | Demo login passwords |
-| `SMTP_HOST`, `SMTP_PORT`, `SMTP_USER`, `SMTP_PASSWORD`, `SMTP_FROM` | Optional. Without them, emails are logged only |
+| `STALE_AFTER_DAYS` | Optional. Days before a customer counts as waiting (default 30) |
+| `SMTP_HOST`, `SMTP_PORT`, `SMTP_USER`, `SMTP_PASSWORD`, `SMTP_FROM` | Optional. Without them emails are logged only |
 
-Any unset `DEMO_*` value is generated and printed once by the seed. Then:
+Any unset `DEMO_*` value is generated by the seed and printed once. Then:
 
 ```bash
 alembic upgrade head
@@ -411,59 +250,40 @@ python -m scripts.seed
 uvicorn app.main:app --host 127.0.0.1 --port 8010 --proxy-headers
 ```
 
-Open **http://127.0.0.1:8010/app**, and connect Claude Code to the local server:
+Open http://127.0.0.1:8010. Claude Code can connect to `http://127.0.0.1:8010/mcp` directly; Claude on the web needs HTTPS, so use a tunnel such as `ngrok http 8010`.
+
+After changing templates, rebuild the CSS with `npm install` (once) and `npm run build:css`.
+
+## Tests
 
 ```bash
-claude mcp add --scope user --transport http signaldesk http://127.0.0.1:8010/mcp \
-  --header "Authorization: Bearer <DEMO_WORKSPACE_KEY>"
+pytest
 ```
 
-After changing templates, rebuild the CSS: `npm install` once, then `npm run build:css`.
+162 tests. They need `TEST_DATABASE_URL` and refuse to run against `DATABASE_URL`. They cover both MCP sign-in methods and every tool, quote checks, duplicate detection, revenue ranking, customer emails (with a fake SMTP server), the inbox and inbound endpoint, Waiting on us, the digest, the website (including a check that no key or password appears on it), every team-app role, every portal privacy rule, and an end-to-end run of the demo.
 
-## 🧪 Tests
+## Deploy on Render
 
-```bash
-pytest        # 135 tests; needs TEST_DATABASE_URL
-```
+1. In Render, choose **New > Blueprint** and pick this repository. [`render.yaml`](render.yaml) defines the web service.
+2. Enter the values Render asks for, from your `.env`. Set `BASE_URL` to the Render URL, without a trailing slash.
+3. If you create a plain web service instead of a blueprint, set:
+   - Build command: `pip install -r requirements.txt`
+   - Start command: `alembic upgrade head && python -m scripts.seed --if-empty && uvicorn app.main:app --host 0.0.0.0 --port $PORT --proxy-headers`
+   - `SECRET_KEY`, `PYTHON_VERSION=3.12.8` and `FORWARDED_ALLOW_IPS=*` as environment variables.
 
-The suite covers:
+The start command migrates the database, seeds the demo only when it is missing, and serves the app. Restarts never wipe data.
 
-- both MCP auth methods and every tool;
-- quote verification, including a 250 KB body;
-- duplicate detection, ARR weighting, emails (including a fake SMTP server) and the inbox endpoint;
-- the web app's roles and edits;
-- every portal privacy rule;
-- an end-to-end run of the demo flow.
+To keep the free instance awake, add a monitor (for example UptimeRobot) on `/healthz` every 5 minutes, or set the repository variable `SIGNALDESK_URL` so [`.github/workflows/keepalive.yml`](.github/workflows/keepalive.yml) pings it. The same variable, plus the secret `DIGEST_CRON_TOKEN` (equal to `DEMO_INBOUND_TOKEN`), lets [`.github/workflows/monday-digest.yml`](.github/workflows/monday-digest.yml) send the Monday digest.
 
-## 🚀 Deploy (Render)
-
-1. Push to GitHub. In Render, go to **New → Blueprint** and pick the repo. [`render.yaml`](render.yaml) creates the web service. Its start command:
-   - migrates the database;
-   - seeds the demo only if it's missing (restarts never wipe data);
-   - serves. The health check is `/healthz`.
-2. Paste the values Render asks for from your `.env`. Set `BASE_URL` to the Render URL.
-3. **Keep it awake.** The free instance sleeps after 15 idle minutes, and the first request then takes about 50 seconds, which can make Claude's connector time out.
-   - Add a free [UptimeRobot](https://uptimerobot.com) monitor on `<LIVE_URL>/healthz` every 5 minutes.
-   - Optionally, set the GitHub repository variable `SIGNALDESK_URL`, so [`.github/workflows/keepalive.yml`](.github/workflows/keepalive.yml) pings it too.
-
----
-
-## ❓ Troubleshooting
+## Troubleshooting
 
 | Problem | Fix |
 | --- | --- |
-| Claude says the connector failed or timed out | Open `<LIVE_URL>/healthz` first. If the free instance was asleep, it takes about 50 s to wake. Then retry |
-| `401 Unauthorized` on `/mcp` | The key in the URL or `Authorization` header doesn't match the workspace key |
-| Claude Code doesn't list SignalDesk | Run `claude mcp list`. Add it with `--scope user` so it works in every folder, then start a new session |
-| A quote shows **⚠ Not in source** | Ask Claude to fix it with the exact words; it calls `update_signal_quote` |
-| Claude created a duplicate request | Open either request. **Possible duplicates** offers *Merge into this request* |
-| A customer can't see a request | It must be switched **Visible in customer portal**, and one of its quotes must come from that customer's account |
+| Claude says the connector failed or timed out | Open `/healthz` first. A sleeping free instance takes up to 50 seconds to wake, then retry |
+| `401 Unauthorized` on `/mcp` | The key in the URL or the `Authorization` header is wrong |
+| `404` on `/mcp` | The start command must serve `app.main:app`, not `app.main:web` |
+| Claude Code doesn't list SignalDesk | Run `claude mcp list`, add it with `--scope user`, and start a new session |
+| A quote shows *Not in source* | Ask Claude to fix it with the customer's exact words |
+| Claude created a duplicate request | Open either request and use **Merge into this request** |
+| A customer can't see a request | It must be visible in the portal, and one of its quotes must come from that customer's account |
 | Emails show *logged*, not *sent* | Demo mode. Add the `SMTP_*` settings to send real email |
-
----
-
-<div align="center">
-
-Built with FastAPI, HTMX and the MCP Python SDK · **No AI inside**: your own Claude does the reading, SignalDesk keeps the receipts.
-
-</div>

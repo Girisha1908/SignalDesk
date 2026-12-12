@@ -46,6 +46,7 @@ Two ways, both mapping a workspace key to its workspace, both returning 401 for 
 - **Settings shows the key masked only** (e.g. `/mcp/k/••••••••a9F2`, last 4 chars kept in `workspaces.api_key_last4`), a "Connected" status with the last MCP call time, the 3 setup steps, and the line "Your key is in your setup instructions (SUBMISSION.md)." No reveal button, no regenerate button. This replaces Stitch's "Reveal once".
 - **Database:** Neon Postgres via `DATABASE_URL` in `.env`. Tests use a separate `TEST_DATABASE_URL` (a second Neon database or branch) and refuse to run against `DATABASE_URL`, because they drop and recreate tables.
 - Git: repo initialised; commit only when the user asks.
+- Commit messages never include a `Co-Authored-By` line (or any other AI attribution trailer).
 
 ## Team web app (Phase 3)
 
