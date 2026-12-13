@@ -1,4 +1,4 @@
-{# One Action Centre task. Needs `t`, `team`, `accounts`, `signal_titles`. #}
+{# One Action Centre task. Needs `t`, `team`, `accounts`, `signal_titles`, `claude_tasks`. #}
 <li id="task-{{ t.id }}" class="px-gutter-lg py-gutter-md flex flex-wrap items-start justify-between gap-gutter-md {{ 'bg-light-surface-subtle' if t.status == 'done' }}">
   <div class="flex items-start gap-3 min-w-0">
     <input type="checkbox" aria-label="Done: {{ t.title }}" {{ "checked" if t.status == "done" }}
@@ -9,6 +9,7 @@
       <span class="font-body text-body-md {{ 'line-through text-light-on-surface-muted' if t.status == 'done' }}">{{ t.title }}</span>
       <span class="font-body text-body-sm text-light-on-surface-muted">
         <a href="/app/accounts/{{ t.account_id }}" class="hover:underline">{{ accounts.get(t.account_id, "") }}</a>
+        {% if t.id in claude_tasks %} · <span class="text-accent">Created by Claude</span>{% endif %}
         {% if t.signal_id %} · from signal <a href="/app/accounts/{{ t.account_id }}#signal-{{ t.signal_id }}" class="text-link hover:underline">{{ signal_titles.get(t.signal_id, "#" ~ t.signal_id) }}</a>{% endif %}
       </span>
     </div>

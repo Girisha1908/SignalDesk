@@ -57,6 +57,28 @@ Both URLs reach the same demo workspace. An unknown key gets HTTP 401.
    - Ask Claude **"What happened this week?"** It calls `get_digest`: new requests, new risks, ARR at risk, top 3 requests by ARR and who is waiting.
    - In the app, open **Monday digest**, click **Send now**, then open the **Outbox**: one digest each for the admin and the member. Clicking again the same week sends nothing new. A GitHub Actions workflow sends it every Monday at 9:00 IST.
 
+### Prompts to try
+
+**Log**
+
+- "Log the signals from this call in SignalDesk." (paste a call note, transcript or email first). Then open **Requests**: the request has the customer's exact quote, the account and its revenue.
+- "Process my SignalDesk inbox." Then open **Inbox**: both queued items are processed, and **Requests** has a 4th account on the Excel request.
+
+**Decide**
+
+- "What should we build next?" Claude ranks open requests by known revenue, then by number of accounts. **Requests** shows the same order.
+- "Which enterprise accounts mentioned API latency or stalled onboarding in the last 30 days? Show the quotes." Claude answers with each account's exact quotes, the date and the time in the call. Its links open the source with the quote highlighted.
+
+**Follow up**
+
+- "Which customers are waiting on us for an update?" Then open **Requests → Waiting on us**: the same customers, with a **Send update** button. It stays empty until a planned request has gone 30 days without an update.
+- "Create a task to follow up with Zippy Rides." Then open **Action Centre**: the task is there, marked "Created by Claude", owned by the admin and due in 3 days.
+- "Draft the shipped emails for the Excel export request." Set the request to *Shipped* first. Then open the request: each contact has a personal email marked "Drafted by Claude". Edit any of them, click **Confirm and send**, and check the **Outbox**.
+
+**Review**
+
+- "What happened this week?" Then open **Monday digest**: the same numbers, with the top requests drawn as revenue bars.
+
 ### Try your own data
 
 Paste any call transcript into Claude and say "Log the signals from this in SignalDesk." Then open Accounts and add each new customer's yearly revenue, so requests rank by money. Customers' emails come from the transcript; add any that are missing on the account page.

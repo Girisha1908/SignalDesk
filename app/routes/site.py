@@ -13,6 +13,7 @@ from pathlib import Path
 from fastapi import APIRouter, Request
 from fastapi.responses import PlainTextResponse, Response
 
+from app import config
 from app.services import NotFound
 from app.views import templates
 
@@ -24,7 +25,8 @@ SAMPLES = ("call_note.txt", "transcript.txt", "email.txt")
 
 @router.get("/")
 def home(request: Request):
-    return templates.TemplateResponse(request, "site/home.html", {})
+    # SUPPORT_EMAIL is a public contact address, not a secret.
+    return templates.TemplateResponse(request, "site/home.html", {"support_email": config.SUPPORT_EMAIL})
 
 
 @router.get("/samples/{name}")

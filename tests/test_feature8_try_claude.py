@@ -17,9 +17,9 @@ HX = {"HX-Request": "true"}
 PANEL = 'id="try-claude"'
 PROMPTS = (
     "Paste samples/call_note.txt and say: Log the signals from this in SignalDesk.",
-    "Process my SignalDesk inbox.",
-    "Which enterprise accounts mentioned API latency or stalled onboarding in the last 30 days? Show the quotes.",
+    "What should we build next?",
     "Which customers are waiting on us for an update?",
+    "Create a task to follow up with Zippy Rides.",
 )
 
 

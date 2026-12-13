@@ -27,6 +27,8 @@ DATABASE_URL = normalise_db_url(os.environ.get("DATABASE_URL", ""))
 TEST_DATABASE_URL = normalise_db_url(os.environ.get("TEST_DATABASE_URL", ""))
 SECRET_KEY = os.environ.get("SECRET_KEY", "")
 BASE_URL = os.environ.get("BASE_URL", "http://localhost:8000").rstrip("/")
+# Public contact address for the landing page's "Talk to us" button (hidden when unset).
+SUPPORT_EMAIL = os.environ.get("SUPPORT_EMAIL", "").strip()
 
 # Optional SMTP for "planned" / "shipped" emails. Without SMTP_HOST and
 # SMTP_FROM, emails are only logged in the Outbox (demo mode).

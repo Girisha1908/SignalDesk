@@ -33,7 +33,9 @@ from app.services import ServiceError, activity
 from app.services import drafts as draft_service
 from app.services.requests import get_request
 
-FOOTER = "Sent with SignalDesk"
+# Last line of every customer email (template or Claude's draft). Plain text,
+# so the landing page link is the bare URL; mail apps make it clickable.
+FOOTER = f"Sent with SignalDesk · {config.BASE_URL}/"
 TEMPLATES = {
     "planned": ("Update on your request: {portal_title}",
                 "Hi {name}, you asked for {portal_title}. It's now planned. {portal_note} — {workspace_name}"),

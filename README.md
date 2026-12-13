@@ -13,13 +13,14 @@ SignalDesk has no AI inside. Claude runs in your own Claude account and reaches 
 3. [Connect Claude](#connect-claude)
 4. [Try it in five minutes](#try-it-in-five-minutes)
 5. [Using your own transcripts](#using-your-own-transcripts)
-6. [Prompts to use in Claude](#prompts-to-use-in-claude)
+6. [Prompts to try](#prompts-to-try)
 7. [Features](#features)
 8. [MCP tools](#mcp-tools)
 9. [Privacy and permissions](#privacy-and-permissions)
 10. [Architecture](#architecture)
 11. [Run it locally](#run-it-locally)
 12. [Tests](#tests)
+13. [Pricing](#pricing)
 
 ## Links
 
@@ -91,19 +92,34 @@ Any meeting transcript, call note or email works, not just the samples.
 
 If the customer isn't one of the existing accounts, Claude creates it. A single text can be up to 200 KB (several hours of talk); split anything longer. Audio and video need to be exported as a transcript first; `.vtt` caption files from Zoom, Meet or Teams work.
 
-## Prompts to use in Claude
+## Prompts to try
+
+**Log**
+
+- "Log the signals from this call in SignalDesk." (paste a call note, transcript or email first). Then open **Requests**: the request has the customer's exact quote, the account and its revenue.
+- "Process my SignalDesk inbox." Then open **Inbox**: both queued items are processed, and **Requests** has a 4th account on the Excel request.
+
+**Decide**
+
+- "What should we build next?" Claude ranks open requests by known revenue, then by number of accounts. **Requests** shows the same order.
+- "Which enterprise accounts mentioned API latency or stalled onboarding in the last 30 days? Show the quotes." Claude answers with each account's exact quotes, the date and the time in the call. Its links open the source with the quote highlighted.
+
+**Follow up**
+
+- "Which customers are waiting on us for an update?" Then open **Requests → Waiting on us**: the same customers, with a **Send update** button. It stays empty until a planned request has gone 30 days without an update.
+- "Create a task to follow up with Zippy Rides." Then open **Action Centre**: the task is there, marked "Created by Claude", owned by the admin and due in 3 days.
+- "Draft the shipped emails for the Excel export request." Set the request to *Shipped* first. Then open the request: each contact has a personal email marked "Drafted by Claude". Edit any of them, click **Confirm and send**, and check the **Outbox**.
+
+**Review**
+
+- "What happened this week?" Then open **Monday digest**: the same numbers, with the top requests drawn as revenue bars.
+
+More prompts:
 
 | Prompt | What Claude does |
 | --- | --- |
-| "Log the signals from this in SignalDesk." (with a pasted note) | Saves the source, logs each signal with its exact quote, files or merges requests, replies with links |
-| "Process my SignalDesk inbox." | Works through every queued item and ignores the ones with no customer signal |
-| "Show my SignalDesk board." | Top requests by revenue, open opportunities, risks and tasks |
-| "Which customers are waiting on us for an update?" | Customers on planned or building requests who haven't heard from you in 30 days or more |
-| "What happened this week?" | The weekly digest: new requests, new risks, revenue at risk, top requests, who is waiting |
-| "Which enterprise accounts mentioned API latency or stalled onboarding in the last 30 days? Show the quotes." | Searches every account's signals and answers with the exact quotes, the date, the time in the call and a link to the highlighted source |
 | "How many accounts want Excel exports, and how much revenue is behind it?" | Finds the request and reports its accounts and revenue |
-| "Kestrel Health's contract is ₹24 lakh a year." | Records the account's yearly revenue |
-| "Create a task to call Lumen Jewels about the free-plan offer by Friday." | Adds a task to the Action Centre |
+| "Kestrel Health's contract is ₹24 lakh a year." | Records the account's yearly revenue (Claude never estimates it) |
 | "That quote isn't exact. Fix it with the words from the email." | Replaces the quote and checks it against the source again |
 
 ## Features
@@ -266,3 +282,10 @@ pytest
 ```
 
 162 tests. They need `TEST_DATABASE_URL` and refuse to run against `DATABASE_URL`. They cover both MCP sign-in methods and every tool, quote checks, duplicate detection, revenue ranking, customer emails (with a fake SMTP server), the inbox and inbound endpoint, Waiting on us, the digest, the website (including a check that no key or password appears on it), every team-app role, every portal privacy rule, and an end-to-end run of the demo.
+
+## Pricing
+
+The same two options as the landing page:
+
+- **Software: free and open source.** Claude does the thinking, so running SignalDesk costs less than a dollar per customer a month. The **Team** plan is $10 per team member a month and adds renewal reports, CRM integration, issue tracker integration and a branded customer portal. The core is free forever, and your customers' logins are always free.
+- **Setup and services: $150 to $200, one time.** We set up SignalDesk and connect Claude, migrate and de-duplicate your past call notes and transcripts, and build Claude workflows for your CS playbooks and templates. The landing page's "Talk to us" button mails `SUPPORT_EMAIL` (hidden when it isn't set).

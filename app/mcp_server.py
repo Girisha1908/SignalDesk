@@ -42,6 +42,7 @@ from app.services import requests as request_service
 from app.services import search as search_service
 from app.services import signals as signal_service
 from app.services import tasks as task_service
+from app.services import users as user_service
 from app.services import waiting as waiting_service
 from app.services import workspace as workspace_service
 
@@ -399,10 +400,14 @@ def save_email_drafts(ctx: Context, request_id: int, kind: Literal["planned", "s
 @mcp.tool()
 def create_task(ctx: Context, account_id: int, title: str, signal_id: int | None = None,
                 due_date: str | None = None) -> dict:
-    """Create a task in the Action Centre, optionally from a signal.
-    due_date is an ISO date such as 2026-12-18."""
+    """Create a task in the Action Centre, optionally from a signal (e.g.
+    "Create a task to follow up with Zippy Rides"). due_date is an ISO date
+    such as 2026-12-18; without one it is due in 3 days. The owner is the
+    workspace admin; people can reassign it in the app."""
     def work(session: Session, ws_id: int) -> dict:
-        task = task_service.create_task(session, ws_id, ACTOR, account_id, title, signal_id, due_date,
+        task = task_service.create_task(session, ws_id, ACTOR, account_id, title, signal_id,
+                                        due_date or task_service.default_due(),
+                                        owner_user_id=user_service.default_owner_id(session, ws_id),
                                         action="create_task")
         return {"task_id": task.id, **task_json(task)}
     return run_tool(ctx, work)
@@ -410,8 +415,10 @@ def create_task(ctx: Context, account_id: int, title: str, signal_id: int | None
 
 @mcp.tool()
 def get_board(ctx: Context, account_id: int | None = None) -> dict:
-    """Top requests (by accounts), open opportunities and risks, open tasks, and
-    customers waiting on us for an update, for the workspace or one account."""
+    """Answers "What should we build next?": open requests ranked by known ARR
+    (arr; arr_not_set counts accounts with no revenue yet), then by accounts,
+    the same order as the Requests page. Also open opportunities and risks,
+    open tasks, and customers waiting on us, for the workspace or one account."""
     def work(session: Session, ws_id: int) -> dict:
         if account_id is not None:
             account_service.get_account(session, ws_id, account_id)

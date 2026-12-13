@@ -114,6 +114,14 @@ All plain code, SQL, dates and templates. No AI. Details in the spec ("Waiting o
 - Request detail: "Draft emails with Claude" shows the copyable prompt; each recipient shows "Drafted by Claude" (· edited by <name> after a person edits, `POST /app/x/email-drafts/{id}`, admins and members) or "Plain template". `outbox.preview`/`queue` use the draft when there is one; queue deletes used drafts. Sending stays the admin's Confirm and send.
 - No tool sends email, changes status or approves drafts. Instructions rule 15. Tests: `tests/test_feature14_email_drafts.py`.
 
+## Final polish
+
+- Try it in Claude prompts: call note, "What should we build next?", waiting, "Create a task to follow up with Zippy Rides."
+- `get_board` top requests reuse `requests.list_requests` (same order as the Requests page). `create_task` from Claude: owner = first admin (`users.default_owner_id`), due in 3 days IST (`tasks.default_due`); Action Centre labels it "Created by Claude" (`tasks.created_by_claude`, from activity).
+- `/app/digest`: clickable cards, revenue bars, risk and waiting rows, email in a closed disclosure. `/app/requests?days=7` lists requests created in the last 7 days.
+- Customer email footer: "Sent with SignalDesk · <BASE_URL>/".
+- Landing page: "Ask Claude about your customers" (grouped prompts) and Pricing (2 cards, `SUPPORT_EMAIL` for "Talk to us"). Tests: `tests/test_feature15_prompts.py`, `tests/test_site.py`.
+
 MCP now has **20 tools** (the list lives in `tests/conftest.py` `MCP_TOOLS`).
 
 ## Public website

@@ -19,8 +19,8 @@ def home() -> str:
 
 def test_home_has_its_sections_in_order(database):
     html = home()
-    ids = ["hero-title", "problem-title", "counted-title", "flow-title", "how-title",
-           "who-title", "start-title", "faq-title"]
+    ids = ["hero-title", "problem-title", "counted-title", "flow-title", "how-title", "ask-title",
+           "who-title", "start-title", "faq-title", "pricing-title"]
     positions = [html.index(f'id="{i}"') for i in ids]
     assert html.count("<section") == len(ids)
     assert positions == sorted(positions)
@@ -70,3 +70,44 @@ def test_samples_are_served_and_nothing_else(database):
     assert c.get("/samples/transcript.txt").status_code == 200
     assert c.get("/samples/..%2F.env").status_code == 404
     assert c.get("/samples/seed.py").status_code == 404
+
+
+ASK_PROMPTS = {
+    "Log": ["Log the signals from this call in SignalDesk.", "Process my SignalDesk inbox."],
+    "Decide": ["What should we build next?",
+               "Which enterprise accounts mentioned API latency or stalled onboarding in the last 30 days? Show the quotes."],
+    "Follow up": ["Which customers are waiting on us for an update?", "Create a task to follow up with Zippy Rides.",
+                  "Draft the shipped emails for the Excel export request."],
+    "Review": ["What happened this week?"],
+}
+
+
+def test_ask_claude_lists_the_prompts_in_groups(database):
+    html = home()
+    section = html[html.index('id="ask"'):html.index("<!-- 6. Who it's for -->")]
+    assert "Ask Claude about your" in section
+    assert "Claude asks SignalDesk. SignalDesk answers from your own records, with the customer&#39;s words." in section \
+        or "Claude asks SignalDesk. SignalDesk answers from your own records, with the customer's words." in section
+    last = -1
+    for group, prompts in ASK_PROMPTS.items():
+        at = section.index(f">{group}</dt>")
+        assert at > last
+        last = at
+        for prompt in prompts:
+            assert prompt.replace("'", "&#39;") in section or prompt in section
+
+
+def test_pricing_has_two_cards_and_no_go_to_market_plans(database, monkeypatch):
+    monkeypatch.setattr("app.config.SUPPORT_EMAIL", "")
+    html = home()
+    pricing = html[html.index('id="pricing"'):html.index("</main>")]
+    assert pricing.count("<article") == 2
+    for text in ("Free and open source", "$10", "per team member / month", "Renewal reports", "CRM integration",
+                 "Issue tracker integration", "Branded customer portal", "We set it up with you",
+                 "$150 to $200", "one time", "The core is free forever."):
+        assert text in pricing, text
+    assert "Talk to us" not in pricing and "mailto:" not in html  # hidden without SUPPORT_EMAIL
+    for word in ("go-to-market", "revenue target", "ARR target", "GTM"):
+        assert word.lower() not in html.lower()
+    monkeypatch.setattr("app.config.SUPPORT_EMAIL", "hello@signaldesk.demo")
+    assert 'href="mailto:hello@signaldesk.demo"' in home()

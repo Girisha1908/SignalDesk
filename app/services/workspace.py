@@ -40,20 +40,20 @@ def account_count(session: Session, workspace_id: int) -> int:
 
 
 def top_requests(session: Session, workspace_id: int, account_id: int | None = None, limit: int = 10) -> list[dict]:
-    """Open requests sorted by ARR asking, then accounts. With account_id, only
-    requests that account has evidence on."""
-    reqs = [r for r in request_service.live_requests(session, workspace_id)
-            if r.status not in CLOSED_REQUEST_STATUSES]
+    """Open requests in the Requests page's order (known ARR, then accounts,
+    then mentions; request_service.list_requests), so "What should we build
+    next?" in Claude matches the page. With account_id, only requests that
+    account has evidence on."""
+    rows = [row for row in request_service.list_requests(session, workspace_id)
+            if row.request.status not in CLOSED_REQUEST_STATUSES]
     if account_id is not None:
         stmt = (select(RequestEvidence.request_id).join(Signal, Signal.id == RequestEvidence.signal_id)
                 .where(RequestEvidence.workspace_id == workspace_id, Signal.account_id == account_id))
         mine = set(session.scalars(stmt))
-        reqs = [r for r in reqs if r.id in mine]
-    stats = request_service.stats_for(session, workspace_id, [r.id for r in reqs])
-    reqs.sort(key=lambda r: (stats[r.id].arr, stats[r.id].accounts, stats[r.id].mentions), reverse=True)
-    return [{"id": r.id, "title": r.title, "status": r.status, "accounts": stats[r.id].accounts,
-             "mentions": stats[r.id].mentions, "arr": stats[r.id].arr,
-             "arr_not_set": stats[r.id].arr_missing} for r in reqs[:limit]]
+        rows = [row for row in rows if row.request.id in mine]
+    return [{"id": row.request.id, "title": row.request.title, "status": row.request.status,
+             "accounts": row.accounts, "mentions": row.mentions, "arr": row.arr, "arr_not_set": row.arr_missing}
+            for row in rows[:limit]]
 
 
 def open_signals(session: Session, workspace_id: int, signal_type: str, account_id: int | None = None,

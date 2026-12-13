@@ -1,22 +1,107 @@
 {% extends "team/shell.html" %}
-{% from "components/ui.html" import page_header, metric_card, button_primary %}
+{% from "components/ui.html" import page_header, metric_card, button_primary, priority_pill, empty_state %}
+{#- The week at a glance: four cards that open the matching list, the top
+    requests as bars (bar length = known ARR), new risks and who is waiting.
+    The plain-text email sits in a closed disclosure. Same numbers as
+    get_digest and the email (services/digest.build). -#}
 {% block content %}
 {{ page_header("SIGNALDESK · MONDAY DIGEST", "Your week in SignalDesk") }}
 
 <section aria-label="This week" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-gutter-md items-stretch">
-  {{ metric_card("NEW REQUESTS", d.new_requests|length, "in the last 7 days") }}
-  {{ metric_card("NEW RISKS", d.new_risks|length, "in the last 7 days") }}
-  {{ metric_card("ARR AT RISK", d.arr_at_risk|money(d.currency), "accounts with an open risk, each counted once") }}
-  {{ metric_card("CUSTOMERS WAITING", d.waiting|length, "no update in a while") }}
+  {% for href, label, value, note in [
+    ("/app/requests?days=7", "NEW REQUESTS", d.new_requests|length, "in the last 7 days"),
+    ("/app/signals?type=risk", "NEW RISKS", d.new_risks|length, "in the last 7 days"),
+    ("/app/signals?type=risk", "ARR AT RISK", d.arr_at_risk|money(d.currency), "accounts with an open risk, each counted once"),
+    ("/app/requests?status=waiting", "CUSTOMERS WAITING", d.waiting|length, "no update in " ~ stale_after_days ~ "+ days"),
+  ] %}
+  <a href="{{ href }}" class="block h-full rounded hover:opacity-90 focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent">{{ metric_card(label, value, note) }}</a>
+  {% endfor %}
 </section>
 
-<section aria-label="Digest" class="grid grid-cols-1 lg:grid-cols-12 gap-gutter-lg items-start">
-  <article class="lg:col-span-8 bg-light-surface border border-light-outline rounded flex flex-col">
-    <header class="px-gutter-lg py-gutter-md border-b border-light-outline">
-      <h2 class="font-title text-title-md text-light-on-surface">Email preview</h2>
-    </header>
-    <pre class="p-gutter-lg whitespace-pre-wrap font-body text-body-sm text-light-on-surface">{{ d.text }}</pre>
-  </article>
+<div class="grid grid-cols-1 lg:grid-cols-12 gap-gutter-lg items-start">
+  <div class="lg:col-span-8 flex flex-col gap-gutter-lg">
+
+    <!-- Top requests by revenue: bar length = known ARR -->
+    <section aria-labelledby="top-title" class="bg-light-surface border border-light-outline rounded">
+      <header class="px-gutter-lg py-gutter-md border-b border-light-outline flex items-baseline justify-between gap-gutter-md">
+        <h2 id="top-title" class="font-title text-title-md text-light-on-surface">Top requests by revenue</h2>
+        <a href="/app/requests" class="font-label text-label-sm text-link hover:underline">All requests</a>
+      </header>
+      {% if d.top_requests %}
+      {% set top_arr = d.top_requests|map(attribute="arr")|max %}
+      <ol class="px-gutter-lg py-gutter-md flex flex-col gap-gutter-md">
+        {% for r in d.top_requests %}
+        {% set known = r.arr and r.arr_not_set < r.accounts %}
+        <li class="flex flex-col gap-1.5">
+          <div class="flex items-baseline justify-between gap-gutter-md">
+            <a href="/app/requests/{{ r.id }}" class="min-w-0 truncate font-body text-body-md text-light-on-surface hover:text-link hover:underline">{{ r.title }}</a>
+            <span class="shrink-0 font-body text-body-sm tabular-nums {{ 'text-light-on-surface' if known else 'text-light-on-surface-muted' }}">
+              {% if known %}{{ request_arr(r.arr, r.arr_not_set, r.accounts, d.currency) }}{% else %}ARR not set{% endif %} · {{ r.accounts }} account{{ '' if r.accounts == 1 else 's' }}
+            </span>
+          </div>
+          <div class="h-2 rounded-sm bg-light-surface-subtle border border-light-outline overflow-hidden" aria-hidden="true">
+            {% if known and top_arr %}<div class="h-full bg-accent" style="width: {{ [((r.arr / top_arr) * 100)|round(1), 2]|max }}%"></div>{% endif %}
+          </div>
+        </li>
+        {% endfor %}
+      </ol>
+      {% else %}
+      <p class="px-gutter-lg py-gutter-md font-body text-body-sm text-light-on-surface-muted">No open requests yet.</p>
+      {% endif %}
+    </section>
+
+    <!-- New risks this week -->
+    <section aria-labelledby="risks-title" class="bg-light-surface border border-light-outline rounded">
+      <header class="px-gutter-lg py-gutter-md border-b border-light-outline">
+        <h2 id="risks-title" class="font-title text-title-md text-light-on-surface">New risks this week</h2>
+      </header>
+      {% if d.new_risks %}
+      <ul class="divide-y divide-light-outline">
+        {% for r in d.new_risks %}
+        <li class="px-gutter-lg py-2.5 flex items-center justify-between gap-gutter-md">
+          <a href="/app/signals?type=risk#signal-{{ r.id }}" class="min-w-0 truncate font-body text-body-sm hover:underline">
+            <span class="font-label text-label-md text-light-on-surface">{{ r.account }}</span>
+            <span class="text-light-on-surface-muted">{{ r.title }}</span>
+          </a>
+          {{ priority_pill(r.priority) }}
+        </li>
+        {% endfor %}
+      </ul>
+      {% else %}
+      <p class="px-gutter-lg py-gutter-md font-body text-body-sm text-light-on-surface-muted">No new risks this week.</p>
+      {% endif %}
+    </section>
+
+    <!-- Waiting on us -->
+    <section aria-labelledby="waiting-title" class="bg-light-surface border border-light-outline rounded">
+      <header class="px-gutter-lg py-gutter-md border-b border-light-outline">
+        <h2 id="waiting-title" class="font-title text-title-md text-light-on-surface">Waiting on us</h2>
+      </header>
+      {% if d.waiting %}
+      <ul class="divide-y divide-light-outline">
+        {% for w in d.waiting %}
+        <li class="px-gutter-lg py-2.5 flex items-center justify-between gap-gutter-md">
+          <span class="min-w-0 truncate font-body text-body-sm">
+            <a href="/app/accounts/{{ w.account_id }}" class="font-label text-label-md text-light-on-surface hover:underline">{{ w.account }}</a>
+            <a href="/app/requests/{{ w.request_id }}" class="text-light-on-surface-muted hover:underline">{{ w.request }}</a>
+          </span>
+          <span class="shrink-0 flex items-center gap-gutter-md">
+            <span class="font-body text-body-sm tabular-nums text-accent">{{ w.days }} days</span>
+            <a href="/app/requests/{{ w.request_id }}?email=update#email" class="font-label text-label-sm text-link hover:underline">Send update</a>
+          </span>
+        </li>
+        {% endfor %}
+      </ul>
+      {% else %}
+      <p class="px-gutter-lg py-gutter-md font-body text-body-sm text-light-on-surface-muted">Nobody is waiting.</p>
+      {% endif %}
+    </section>
+
+    <details class="bg-light-surface border border-light-outline rounded">
+      <summary class="px-gutter-lg py-gutter-md cursor-pointer font-label text-label-md text-light-on-surface">See the email we'll send</summary>
+      <pre class="px-gutter-lg pb-gutter-lg whitespace-pre-wrap font-body text-body-sm text-light-on-surface">{{ d.text }}</pre>
+    </details>
+  </div>
 
   <aside class="lg:col-span-4 bg-light-surface border border-light-outline rounded p-gutter-md flex flex-col gap-2.5">
     <span class="font-eyebrow text-eyebrow uppercase text-light-on-surface-muted">WEEK OF {{ d.week.strftime("%d %b %Y")|upper }}</span>
@@ -38,5 +123,5 @@
       <p class="font-body text-body-sm text-light-on-surface-muted">An admin can send it early.</p>
     {% endif %}
   </aside>
-</section>
+</div>
 {% endblock %}

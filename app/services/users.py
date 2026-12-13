@@ -11,6 +11,14 @@ from app.services.accounts import get_account
 MIN_PASSWORD_LENGTH = 8
 
 
+def default_owner_id(session: Session, workspace_id: int) -> int | None:
+    """Owner for a task Claude creates: the workspace's first admin. MCP calls
+    carry a workspace key, not a person, so the admin stands in for whoever
+    asked; people reassign the task in the Action Centre."""
+    return session.scalar(select(User.id).where(User.workspace_id == workspace_id, User.role == "admin")
+                          .order_by(User.id).limit(1))
+
+
 def team_members(session: Session, workspace_id: int) -> list[User]:
     return list(session.scalars(select(User).where(User.workspace_id == workspace_id,
                                                    User.role.in_(("admin", "member"))).order_by(User.id)))

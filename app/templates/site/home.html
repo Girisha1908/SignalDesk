@@ -47,6 +47,8 @@
     <nav aria-label="Site" class="hidden md:flex items-center gap-7 font-label text-[15px] text-light-on-surface">
       <a href="#how" class="hover:text-accent">How it works</a>
       <a href="#who" class="hover:text-accent">Who it's for</a>
+      <a href="#ask" class="hover:text-accent">What to ask</a>
+      <a href="#pricing" class="hover:text-accent">Pricing</a>
       <a href="#faq" class="hover:text-accent">Questions</a>
     </nav>
     <div class="flex items-center gap-3">
@@ -254,6 +256,32 @@
   </div>
 </section>
 
+<!-- 5b. What you can ask Claude -->
+<section id="ask" aria-labelledby="ask-title" class="sd-cross border-t border-light-outline px-5 sm:px-16 py-20 sm:py-24 grid lg:grid-cols-[minmax(0,22rem)_1fr] gap-10 lg:gap-14 scroll-mt-16">
+  <div class="flex flex-col gap-4">
+    <p class="font-eyebrow text-[13px] tracking-[0.12em] uppercase text-[#57534E]">What you can ask</p>
+    <h2 id="ask-title" class="font-title font-semibold tracking-[-0.03em] text-[32px] leading-[1.12] sm:text-[44px]">Ask Claude about your <span class="sd-accent">customers.</span></h2>
+    <p class="font-body text-[16px] leading-7 text-[#44403C]">Claude asks SignalDesk. SignalDesk answers from your own records, with the customer's words.</p>
+  </div>
+  <dl class="border-t border-light-outline">
+    {% for group, prompts in [
+      ("Log", ["Log the signals from this call in SignalDesk.", "Process my SignalDesk inbox."]),
+      ("Decide", ["What should we build next?", "Which enterprise accounts mentioned API latency or stalled onboarding in the last 30 days? Show the quotes."]),
+      ("Follow up", ["Which customers are waiting on us for an update?", "Create a task to follow up with Zippy Rides.", "Draft the shipped emails for the Excel export request."]),
+      ("Review", ["What happened this week?"]),
+    ] %}
+    <div class="grid sm:grid-cols-[8rem_1fr] gap-x-6 gap-y-2 py-5 border-b border-light-outline">
+      <dt class="font-title text-[20px] font-semibold tracking-[-0.01em]">{{ group }}</dt>
+      <dd>
+        <ul class="flex flex-col gap-2.5">
+          {% for p in prompts %}<li class="font-body text-[16px] leading-7 text-light-on-surface">&ldquo;{{ p }}&rdquo;</li>{% endfor %}
+        </ul>
+      </dd>
+    </div>
+    {% endfor %}
+  </dl>
+</section>
+
 <!-- 6. Who it's for -->
 <section id="who" aria-labelledby="who-title" class="sd-cross border-t border-light-outline px-5 sm:px-16 py-20 sm:py-24 scroll-mt-16">
   <p class="font-eyebrow text-[13px] tracking-[0.12em] uppercase text-[#57534E]">Who it's for</p>
@@ -318,6 +346,50 @@
     {% endfor %}
   </div>
 </section>
+<!-- 9. Pricing -->
+<section id="pricing" aria-labelledby="pricing-title" class="sd-cross border-t border-light-outline px-5 sm:px-16 py-20 sm:py-24 scroll-mt-16">
+  <p class="font-eyebrow text-[13px] tracking-[0.12em] uppercase text-[#57534E]">Pricing</p>
+  <h2 id="pricing-title" class="mt-4 font-title font-semibold tracking-[-0.03em] text-[32px] leading-[1.12] sm:text-[44px] max-w-2xl">What it <span class="sd-accent">costs.</span></h2>
+  <div class="mt-12 grid md:grid-cols-2 gap-5">
+    <article aria-labelledby="price-software" class="border border-light-outline bg-white p-7 flex flex-col gap-6">
+      <div class="flex flex-col gap-3">
+        <p class="font-eyebrow text-[12px] tracking-[0.12em] uppercase text-[#57534E]">Software</p>
+        <h3 id="price-software" class="font-title text-[28px] font-semibold tracking-[-0.02em]">Free and open source</h3>
+        <p class="font-body text-[16px] leading-7 text-[#44403C]">Claude does the thinking, so running SignalDesk costs less than a dollar per customer a month.</p>
+      </div>
+      <div class="border-t border-light-outline pt-6 flex flex-col gap-4">
+        <div class="flex flex-col gap-1">
+          <span class="font-label text-[14px] text-[#57534E]">Team</span>
+          <p class="font-title text-[30px] font-semibold tracking-[-0.02em]">$10 <span class="font-body text-[16px] font-normal text-[#57534E]">per team member / month</span></p>
+        </div>
+        <ul class="flex flex-col gap-2 font-body text-[15px] leading-6 text-light-on-surface">
+          {% for item in ["Renewal reports", "CRM integration", "Issue tracker integration", "Branded customer portal"] %}
+          <li class="flex gap-3"><span class="text-accent" aria-hidden="true">+</span>{{ item }}</li>
+          {% endfor %}
+        </ul>
+      </div>
+      <p class="mt-auto font-body text-[14px] leading-6 text-[#57534E]">The core is free forever. Your customers' logins are always free.</p>
+    </article>
+
+    <article aria-labelledby="price-setup" class="border border-light-outline bg-white p-7 flex flex-col gap-6">
+      <div class="flex flex-col gap-3">
+        <p class="font-eyebrow text-[12px] tracking-[0.12em] uppercase text-[#57534E]">Setup and services</p>
+        <h3 id="price-setup" class="font-title text-[28px] font-semibold tracking-[-0.02em]">We set it up with you</h3>
+      </div>
+      <div class="border-t border-light-outline pt-6 flex flex-col gap-4">
+        <p class="font-title text-[30px] font-semibold tracking-[-0.02em]">$150 to $200 <span class="font-body text-[16px] font-normal text-[#57534E]">one time</span></p>
+        <ul class="flex flex-col gap-2 font-body text-[15px] leading-6 text-light-on-surface">
+          {% for item in ["Set up SignalDesk and connect Claude", "Migrate and de-duplicate your past call notes and transcripts", "Build Claude workflows for your CS playbooks and templates"] %}
+          <li class="flex gap-3"><span class="text-accent" aria-hidden="true">+</span>{{ item }}</li>
+          {% endfor %}
+        </ul>
+      </div>
+      {% if support_email %}
+      <a href="mailto:{{ support_email }}" class="mt-auto self-start inline-flex items-center rounded-full px-5 py-2.5 bg-accent text-white font-label text-[15px] font-semibold hover:opacity-90">Talk to us</a>
+      {% endif %}
+    </article>
+  </div>
+</section>
 </main>
 
 <!-- Footer -->
@@ -330,7 +402,7 @@
     <div class="grid sm:grid-cols-[1.4fr_1fr_1fr_1fr] gap-10">
       <p class="max-w-xs font-body text-[14px] leading-6 text-white/60">SignalDesk keeps every customer request with the customer's own words and the revenue behind it. Your Claude does the reading.</p>
       {% for heading, links in [
-        ("Product", [("How it works", "#how"), ("Who it's for", "#who"), ("Questions", "#faq")]),
+        ("Product", [("How it works", "#how"), ("What to ask", "#ask"), ("Pricing", "#pricing"), ("Questions", "#faq")]),
         ("Log in", [("Team app", "/app/login"), ("Customer portal", "/portal/login")]),
         ("Demo", [("Get started", "#get-started"), ("Sample files", "/samples.zip")]),
       ] %}

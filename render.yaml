@@ -27,6 +27,8 @@ services:
         generateValue: true
       - key: BASE_URL              # e.g. https://signaldesk.onrender.com (no trailing slash)
         sync: false
+      - key: SUPPORT_EMAIL         # optional: "Talk to us" on the landing page (hidden when unset)
+        sync: false
       - key: DEMO_WORKSPACE_KEY    # the MCP key in the connector URL
         sync: false
       - key: DEMO_INBOUND_TOKEN    # for POST /inbound/<token>

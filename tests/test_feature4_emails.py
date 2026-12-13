@@ -4,6 +4,7 @@ import pytest
 from sqlalchemy import select
 from starlette.testclient import TestClient
 
+from app.services.outbox import FOOTER
 from app import config, db
 from app.main import app
 from app.models import AccountContact, FeatureRequest, OutboxEmail
@@ -93,7 +94,7 @@ def test_admin_confirm_queues_one_email_per_contact(ws):
     assert zippy.subject == "Update on your request: Auto-map GL codes on card spends"
     assert zippy.body_text == ("Hi Rohan Mehta, you asked for Auto-map GL codes on card spends. It's now planned. "
                                "Planned for January. Your accountant will no longer type GL codes by hand. "
-                               "— Northwind Spend\n\nSent with SignalDesk")
+                               "— Northwind Spend\n\n" + FOOTER)
 
 
 def test_saving_again_sends_no_duplicates(ws):

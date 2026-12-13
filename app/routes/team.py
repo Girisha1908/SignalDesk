@@ -116,7 +116,10 @@ WAITING_TAB = "waiting"  # ?status=waiting lists "Waiting on us" pairs instead o
 
 @router.get("/requests")
 def requests_page(request: Request, status: str | None = None, q: str | None = None, sort: str = "arr",
-                  user: User = Depends(team_user), session: Session = Depends(db.get_session)):
+                  days: int | None = None, user: User = Depends(team_user),
+                  session: Session = Depends(db.get_session)):
+    """?days=7 keeps requests created in the last 7 days (the digest's
+    "New requests" card links here)."""
     ws_id = user.workspace_id
     visible, total = request_service.portal_counts(session, ws_id)
     if status == WAITING_TAB:
@@ -127,8 +130,13 @@ def requests_page(request: Request, status: str | None = None, q: str | None = N
     status = status if status in request_service.REQUEST_STATUSES_ORDER else None
     sort = sort if sort in request_service.SORTS else "arr"
     rows = request_service.list_requests(session, ws_id, status, q, sort)
+    days = days if days and days > 0 else None
+    if days:
+        since = datetime.now(timezone.utc) - timedelta(days=days)
+        rows = [row for row in rows if row.request.created_at >= since]
     return render("team/requests.html", shell(
         request, session, user, "requests", page_title="Requests", rows=rows, status=status, q=q, sort=sort,
+        days=days,
         status_tabs=STATUS_TABS, visible=visible, total=total,
         push_count=len(request_service.push_all_candidates(rows)),
         arr_not_set=account_service.arr_not_set_count(session, ws_id)))
@@ -279,7 +287,7 @@ def task_context(session: Session, ws_id: int) -> dict:
     """Lookups a task row needs."""
     titles = dict(session.execute(select(Signal.id, Signal.title).where(Signal.workspace_id == ws_id)).all())
     return {"team": user_service.team_members(session, ws_id), "accounts": account_names(session, ws_id),
-            "signal_titles": titles}
+            "signal_titles": titles, "claude_tasks": task_service.created_by_claude(session, ws_id)}
 
 
 @router.get("/tasks")
@@ -345,7 +353,8 @@ def digest_page(request: Request, user: User = Depends(team_user), session: Sess
     sent = digest_service.sent_this_week(session, ws_id, d.week)
     people = digest_service.recipients(session, ws_id)
     return render("team/digest.html", shell(request, session, user, "digest", page_title="Monday digest", d=d,
-                                            people=people, sent=sent, mode=outbox_service.email_mode()))
+                                            people=people, sent=sent, mode=outbox_service.email_mode(),
+                                            stale_after_days=config.STALE_AFTER_DAYS))
 
 
 # ---- Activity -----------------------------------------------------------------

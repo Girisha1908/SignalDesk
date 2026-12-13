@@ -1,14 +1,31 @@
 """Action Centre tasks."""
 
-from datetime import date
+from datetime import date, datetime, timedelta, timezone
 
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
-from app.models import Task
+from app.models import Activity, Task
 from app.services import ServiceError, activity
 from app.services.accounts import get_account
 from app.services.signals import get_signal
+
+
+DEFAULT_DUE_DAYS = 3
+IST = timezone(timedelta(hours=5, minutes=30))
+
+
+def default_due(today: date | None = None) -> str:
+    """Due date for a task Claude creates without one: 3 days out (IST)."""
+    today = today or datetime.now(IST).date()
+    return (today + timedelta(days=DEFAULT_DUE_DAYS)).isoformat()
+
+
+def created_by_claude(session: Session, workspace_id: int) -> set[int]:
+    """Ids of tasks Claude created (from their create_task activity rows)."""
+    return set(session.scalars(select(Activity.entity_id).where(
+        Activity.workspace_id == workspace_id, Activity.entity == "task", Activity.actor == "claude",
+        Activity.action == "create_task")))
 
 
 def parse_due(value: str | None) -> date | None:

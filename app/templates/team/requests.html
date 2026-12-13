@@ -73,6 +73,9 @@
 </section>
 {% else %}
 <section aria-label="Feature requests" class="flex flex-col gap-gutter-sm">
+  {% if days %}
+  <p class="font-body text-body-sm text-light-on-surface-muted">Created in the last {{ days }} days. <a href="/app/requests" class="text-link hover:underline">Show all requests</a></p>
+  {% endif %}
   {% if rows and arr_not_set %}
   <p role="status" class="bg-accent-soft/40 border border-accent/30 rounded px-gutter-md py-2.5 font-body text-body-sm">
     {{ arr_not_set }} account{{ '' if arr_not_set == 1 else 's' }} {{ 'has' if arr_not_set == 1 else 'have' }} no revenue yet. Add it to rank requests by money.
