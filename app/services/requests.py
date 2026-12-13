@@ -147,8 +147,9 @@ def evidence_ids(session: Session, request_id: int) -> set[int]:
 
 
 def add_evidence(session: Session, workspace_id: int, actor: str, req: FeatureRequest,
-                 signal_ids: list[int], action: str) -> list[int]:
-    """Link signals to a request (skipping ones already linked). Returns new ids."""
+                 signal_ids: list[int], action: str, log: bool = True) -> list[int]:
+    """Link signals to a request (skipping ones already linked). Returns new ids.
+    log=False when the caller records one activity row for the whole call."""
     already = evidence_ids(session, req.id)
     added = []
     for sid in dict.fromkeys(signal_ids):  # keep order, drop repeats
@@ -162,7 +163,7 @@ def add_evidence(session: Session, workspace_id: int, actor: str, req: FeatureRe
         if src_time and src_time < req.first_mentioned_at:
             req.first_mentioned_at = src_time
     session.flush()
-    if added:
+    if added and log:
         activity.record(session, workspace_id, actor, action, "feature_request", req.id,
                         {"title": req.title, "added_signal_ids": added})
     return added
@@ -183,8 +184,7 @@ def create_request(session: Session, workspace_id: int, actor: str, title: str, 
     )
     session.add(req)
     session.flush()
-    activity.record(session, workspace_id, actor, action, "feature_request", req.id, {"title": req.title})
-    return req
+    return req  # the caller records the activity row
 
 
 def upsert_feature_request(session: Session, workspace_id: int, actor: str, request_id: int | None = None,
@@ -221,13 +221,24 @@ def upsert_feature_request(session: Session, workspace_id: int, actor: str, requ
                              classification, impact_type, claude_summary, action)
         created = True
 
+    summary_updated = False
     if claude_summary and not created:
         # Claude may refresh its own summary; it is plain text from Claude.
         req.claude_summary = claude_summary.strip()
-        activity.record(session, workspace_id, actor, action, "feature_request", req.id,
-                        {"title": req.title, "updated": "claude_summary"})
+        summary_updated = True
 
-    added = add_evidence(session, workspace_id, actor, req, signal_ids, action)
+    added = add_evidence(session, workspace_id, actor, req, signal_ids, action, log=False)
+    # One activity row per call, saying what it did. A call held back for
+    # possible duplicates (above) writes nothing, so it logs nothing.
+    if created or added or summary_updated:
+        detail = {"title": req.title}
+        if created:
+            detail["created"] = True
+        if added:
+            detail["added_signal_ids"] = added
+        if summary_updated:
+            detail["updated"] = "claude_summary"
+        activity.record(session, workspace_id, actor, action, "feature_request", req.id, detail)
     stats = stats_for(session, workspace_id, [req.id])[req.id]
     return {"request": req, "created": created,
             "added_signal_ids": added, "mentions": stats.mentions, "accounts": stats.accounts, "arr": stats.arr,

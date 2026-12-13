@@ -24,8 +24,8 @@
   <form class="flex items-center gap-2" hx-post="/app/x/accounts/{{ account.id }}/segment">
     <label class="sr-only" for="segment-input">Segment</label>
     <input id="segment-input" name="segment" list="segment-options" maxlength="100" value="{{ account.segment or '' }}"
-      placeholder="e.g. Enterprise" class="{{ input_class() }} w-40">
-    <datalist id="segment-options"><option value="Enterprise"><option value="Mid-market"><option value="SMB"></datalist>
+      placeholder="e.g. enterprise" class="{{ input_class() }} w-40">
+    <datalist id="segment-options"><option value="enterprise"><option value="mid_market"><option value="smb"></datalist>
     <button type="submit" class="{{ button_secondary() }}">Save segment</button>
   </form>
   {% endif %}

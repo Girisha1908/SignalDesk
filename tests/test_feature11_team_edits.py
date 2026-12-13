@@ -147,7 +147,7 @@ def test_admin_types_the_segment_member_cannot(ws):
     assert query(lambda s: s.get(Account, acc.id)).segment == "Enterprise"
     row = last_activity(ws)
     assert (row.actor, row.action, row.detail_json["was"]) == (str(user_id(ws, ADMIN[0])), "edit_account_segment",
-                                                                "Mid-market")
+                                                                "mid_market")
     assert admin.post(f"/app/x/accounts/{acc.id}/segment", headers=HX, data={"segment": "x" * 101}).status_code == 400
     assert admin.post(f"/app/x/accounts/{acc.id}/segment", headers=HX, data={"segment": ""}).status_code == 204
     assert query(lambda s: s.get(Account, acc.id)).segment is None

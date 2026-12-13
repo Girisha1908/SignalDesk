@@ -82,8 +82,9 @@ def ok(client, tool, **arguments):
 
 
 def test_reset_builds_an_empty_workspace(ws):
-    for model in (Account, Signal, FeatureRequest, InboxItem, AccountContact):
+    for model in (Account, Signal, FeatureRequest, AccountContact):
         assert count(ws, model) == 0, model.__name__
+    assert count(ws, InboxItem) == 2  # the Tunebox call note and the Deskhive email
     assert count(ws, SignalCategory) == 6
     session = db.new_session()
     try:
@@ -103,12 +104,16 @@ def test_every_team_page_works_when_empty(ws, path):
 def test_claude_creates_the_account_from_a_call(ws, client):
     assert ok(client, "list_accounts")["accounts"] == []
     acc = ok(client, "upsert_account", name="Zippy Rides", domain="zippyrides.demo", segment="Enterprise")
-    assert acc["created"] and acc["segment"] == "Enterprise"
+    # A demo customer: its ARR and tier come from scripts/demo_accounts.py, not Claude's guess.
+    assert acc["created"] and (acc["segment"], acc["arr"]) == ("mid_market", 18_00_000)
     src = ok(client, "log_source", account_id=acc["id"], kind="call", title="Zippy call",
              body="Rohan said: Can it just land in our inbox?")["source_id"]
     ok(client, "log_signal", account_id=acc["id"], source_id=src, type="request", title="Report by email",
        quote="Can it just land in our inbox?")
     assert count(ws, Signal) == 1 and count(ws, Account) == 1
+    # Any other company Claude creates gets no ARR and keeps Claude's segment.
+    other = ok(client, "upsert_account", name="Brightpath Logistics", domain="brightpath.demo", segment="smb")
+    assert (other["segment"], other["arr"]) == ("smb", None)
 
 
 # ---- Contacts ---------------------------------------------------------------

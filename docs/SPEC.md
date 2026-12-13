@@ -156,7 +156,7 @@ Every table has `workspace_id`, and every query filters by it. A signal always p
 | --- | --- | --- |
 | `workspaces` | id, name, slug, api\_key\_hash, api\_key\_last4, currency (default `INR`), inbound\_token\_hash, created\_at | One per customer company. Only hashes of the API key and inbound token are stored |
 | `users` | id, workspace\_id, email, name, password\_hash, role (`admin`, `member`, `customer`), account\_id | `account_id` is set only for `customer` users |
-| `accounts` | id, workspace\_id, name, domain, segment, arr, owner\_user\_id, created\_at | A customer company of the workspace. `segment` is the size tier (e.g. Enterprise, Mid-market, SMB). `arr` is yearly revenue in the workspace currency |
+| `accounts` | id, workspace\_id, name, domain, segment, arr, owner\_user\_id, created\_at | A customer company of the workspace. `segment` is the size tier (e.g. enterprise, mid_market, smb). `arr` is yearly revenue in the workspace currency |
 | `sources` | id, workspace\_id, account\_id, kind (`call`, `transcript`, `email`, `chat`, `other`), title, occurred\_at, url, body, body\_hash | Where a quote came from. `body` is the full text (max 200 KB) that quotes are checked against |
 | `signals` | id, workspace\_id, account\_id, source\_id, type (`request`, `opportunity`, `risk`), title, summary, quote, priority (`high`, `medium`, `low`), tag (`V`, `A`, `C`), status (`open`, `actioned`, `dismissed`), category\_id, quote\_status (`verified`, `close_match`, `not_found`), quote\_score (0 to 1), quote\_timestamp, created\_by (`claude` or user id), created\_at | `quote` must be verbatim from the source; `quote_status` records whether it was found there. `quote_timestamp` (e.g. `00:00:40`) is the last line-start time at or before the matched quote, for call, transcript and chat sources only (`[00:00:40] Anil:`, a VTT cue, `10:42 Kabir:`); null otherwise |
 | `feature_requests` | id, workspace\_id, title, description, why\_needed, urgency, classification (`blocker`, `scale_blocker`, `nice_to_have`), impact\_type, status (`new`, `planned`, `building`, `shipped`, `declined`), claude\_summary, portal\_visible, portal\_title, portal\_note, first\_mentioned\_at, status\_changed\_at, merged\_into\_id | `portal_*` fields are what customers see. `status_changed_at` is set whenever a person changes status |
@@ -187,7 +187,7 @@ Eighteen tools. Claude can read and write signals, requests, people facts, tasks
 | `log_signal` | account\_id, source\_id, type, title, quote, summary, priority, tag, category or suggested\_category | signal id, app link, quote\_status and quote\_score, and for type `request` up to 5 similar existing requests | Refuses an empty quote or a missing source. Checks the quote against the source body; `not_found` is saved but flagged with "Quote not found in source. Copy the customer's exact words from the source and update the signal." |
 | `update_signal_quote` | signal\_id, quote | quote\_status, quote\_score | Replaces the quote and checks it again |
 | `find_requests` | query | id, title, similarity, mentions, accounts, arr, status (and open requests when no title is close) | For de-duplication; ranked by the same trigram similarity as below |
-| `upsert_feature_request` | request\_id (to add to one) or title + description + why\_needed + urgency + classification + impact\_type, evidence\_signal\_ids, claude\_summary, confirm\_new | request id, app link, mention, account and arr counts; or possible\_duplicates | Creates or adds evidence; never sets status or portal fields. A new title scoring >= 0.45 against an open request creates nothing and returns possible\_duplicates unless `confirm_new` is true |
+| `upsert_feature_request` | request\_id (to add to one) or title + description + why\_needed + urgency + classification + impact\_type, evidence\_signal\_ids, claude\_summary, confirm\_new | request id, app link, mention, account and arr counts; or possible\_duplicates | Creates or adds evidence; never sets status or portal fields. Logs one `upsert_feature_request` activity row per call (created / added\_signal\_ids / updated summary); a call held back for possible duplicates writes and logs nothing. A new title scoring >= 0.45 against an open request creates nothing and returns possible\_duplicates unless `confirm_new` is true |
 | `add_person_fact` | account\_id, person\_name, person\_title, deal\_role, fact, detail, tag, source\_id | person id, fact id | Tag `A` for inference, `C` for things to confirm |
 | `create_task` | account\_id, title, signal\_id, due\_date | task id, app link | Lands in Action Centre |
 | `get_board` | account\_id (optional) | Top requests (with arr), open opportunities and risks, open tasks, waiting items | Lets Claude say "this is the 5th account asking" |
@@ -205,7 +205,7 @@ Every tool returns compact JSON with an `app_url`, so Claude can show a link int
 
 ```
 You are logging customer signals into SignalDesk.
-1. Call whoami first. Find or create the account with list_accounts / upsert_account. Name the account after the customer company in the source, with its web domain when the source shows one (e.g. from an email address), and its segment (Enterprise, Mid-market or SMB) when the source makes it clear.
+1. Call whoami first. Find or create the account with list_accounts / upsert_account. Name the account after the customer company in the source, with its web domain when the source shows one (e.g. from an email address), and its segment (enterprise, mid_market or smb) when the source makes it clear.
 2. Call log_source once for each call note, transcript or email, with its full text in body.
 3. For each signal, copy the customer's words exactly into quote. Never invent a quote or a number. SignalDesk checks every quote against the source body; if log_signal says the quote was not found, call update_signal_quote with the exact words from the source.
 4. Tag V when the source states it, A when you are inferring, C when it needs confirming with the customer.
@@ -332,7 +332,7 @@ Left menu, top to bottom: workspace name, then Overview, Inbox (n unprocessed), 
 | Request detail | `/app/requests/{id}` | The request title | Left: icon, chips (urgency, classification, Mentioned n×), editable Description, Why they need it, Impact assessment (urgency, classification, impact type), status select, customer note, Visible in portal switch. Middle tabs: Evidence (n) and Claude summary. Right sidebar: "₹42L ARR asking", total mentions, accounts, first mentioned, account list, "Customer portal: x of y requests visible", the email preview when the status is planned or shipped, or the update email with `?email=update` when planned or building (admin confirms), "Possible duplicates" with Merge, merge form |
 | Signals | `/app/signals` | "Every growth signal, in one list" | Tabs Opportunities and Risks. Signal cards. Bulk dismiss, and Dismiss on each card |
 | Accounts | `/app/accounts` | "Your accounts" | Table: name, open requests, opportunities, risks, last signal date |
-| Account detail | `/app/accounts/{id}` | Account name | ARR and segment (both typed by admins; segment suggests Enterprise, Mid-market, SMB), Questathon-style cards, then People with the dark fact table, then Contacts (admins add one, or switch its emails off or on), then this account's signals, evidence and sources |
+| Account detail | `/app/accounts/{id}` | Account name | ARR and segment (both typed by admins; segment suggests enterprise, mid_market, smb), Questathon-style cards, then People with the dark fact table, then Contacts (admins add one, or switch its emails off or on), then this account's signals, evidence and sources |
 | Source | `/app/sources/{id}` | The source title | The full source text, with a signal's quote highlighted (`?signal=`) |
 | Action Centre | `/app/tasks` | "What to do next" | Task list with owner, due date, source signal link, done checkbox |
 | Monday digest | `/app/digest` | "Your week in SignalDesk" | 4 metric cards, the plain-text digest as it is emailed, who has had this week's digest, "Send now" (admin) |
@@ -384,9 +384,12 @@ The demo workspace is Northwind Spend, a made-up spend-management platform (corp
 | Team login | admin@northwind.demo (admin), liam@northwind.demo (member) / DEMO_ADMIN_PASSWORD, or a password printed by the seed script |
 | Categories | expansion, upsell, contract, integration (opportunity); competitor, adoption (risk); all active |
 | Keys | DEMO\_WORKSPACE\_KEY (connector) and DEMO\_INBOUND\_TOKEN (POST /inbound/<token>); only hashes stored |
-| Everything else | Empty: no accounts, signals, requests, inbox items, people, contacts or customer logins |
+| Inbox | 2 unprocessed items with no account yet: a Tunebox Audio call note asking for a weekly Excel file, and a Deskhive Coworking email about card adoption |
+| Everything else | Empty: no accounts, signals, requests, people, contacts or customer logins |
 
-Customer logins: once Claude has created an account, an admin adds a login for it in Settings (e.g. ops@zippyrides.demo for Zippy Rides). ARR: Claude sets it when a source states a contract value (`set_account_arr`); otherwise an admin types it on Account detail.
+Customer logins: once Claude has created an account, an admin adds a login for it in Settings (e.g. ops@zippyrides.demo for Zippy Rides).
+
+**Demo auto-fill** (`scripts/demo_accounts.py`, demo workspace only): when Claude creates one of the five demo customers (matched by name or domain), the app sets its ARR and tier and logs a `demo_autofill` activity row. Zippy Rides ₹18L mid\_market, Kestrel Health ₹24L enterprise, Lumen Jewels ₹9L smb, Tunebox Audio ₹12L mid\_market, Deskhive Coworking ₹15L enterprise. So the Excel export request shows ₹51L once the three samples are logged. Any other account (or workspace) gets ARR from `set_account_arr` or an admin on Account detail.
 
 ### Sample data (automated tests only: `seed(sample_data=True)`)
 
@@ -394,7 +397,7 @@ Never shown in the live app. The tests use it so every feature has data to check
 
 | Item | Values |
 | --- | --- |
-| Accounts | Zippy Rides (bike-taxi app, Enterprise), Kestrel Health (hospital chain, Enterprise), Lumen Jewels (D2C jewellery brand, Mid-market), Tunebox Audio (audio streaming app, Mid-market), Deskhive Coworking (coworking chain, Enterprise). `segment` holds the tier |
+| Accounts | The five demo customers from `scripts/demo_accounts.py`, with the same ARR and tier as the auto-fill above. `segment` holds the tier |
 | Customer login | ops@zippyrides.demo, linked to Zippy Rides (password passed in by the test) |
 | Existing requests | "Auto-map GL codes on card spends" (Zippy Rides and Deskhive Coworking, planned 34 days before the seed runs with no email since, so both accounts show 34 days under Waiting on us; visible, note "Planned for January. Your accountant will no longer type GL codes by hand."), "Slack alerts for declined cards" (Tunebox Audio, new, hidden) |
 | Existing signals | 4 opportunities, 2 risks, with quotes |
@@ -416,9 +419,9 @@ Put the email in a test Gmail inbox for the live connector demo, and keep `email
 
 ### Demo flow (2 minutes, from Reset demo data)
 
-1. In Claude: "Log the signals from these in SignalDesk", with the call note pasted, the transcript uploaded and the email pasted (or in a test Gmail inbox). Claude creates the three accounts, logs the signals (each ✓ Quote verified), creates "Scheduled Excel export of expense reports" from the first and adds the other two as evidence, and saves Priya Nair from the email's From line as a contact.
-2. Requests shows the Excel export request with 3 accounts. Show that the server caught a duplicate title (possible\_duplicates in Claude's tool result, and the Possible duplicates box on the request). Type each account's ARR on Account detail (or paste a source that states it) to rank requests by revenue.
-3. Queue more calls or emails in the Inbox (paste or upload), then in Claude: "Process my SignalDesk inbox". Matching needs join the same request.
+1. In Claude: "Log the signals from these in SignalDesk", with the call note pasted, the transcript uploaded and the email pasted (or in a test Gmail inbox). Claude creates the three accounts (ARR and tier fill in automatically), logs the signals (each ✓ Quote verified), creates "Scheduled Excel export of expense reports" from the first and adds the other two as evidence, and saves Rohan Mehta, Meera Iyer and Priya Nair as contacts from the email addresses in their samples.
+2. Requests shows the Excel export request: 3 accounts, ₹51L. Show that the server caught a duplicate title (possible\_duplicates in Claude's tool result, and the Possible duplicates box on the request).
+3. In Claude: "Process my SignalDesk inbox". The Tunebox Audio call joins the Excel request (4 accounts, ₹63L); the Deskhive email becomes an adoption risk on an enterprise account.
 4. Ask Claude a cross-account question, e.g. "Which enterprise accounts mentioned stalled onboarding in the last 30 days? Show the quotes." It answers with exact quotes, dates and call timestamps.
 5. In the app, set the request to Shipped, preview the email to the account contacts, confirm, and open the Outbox.
 6. In Settings, add a customer login for Zippy Rides (ops@zippyrides.demo), switch the request to visible, and log in at the portal in an incognito window: they see it shipped, with no ARR and no quotes, and nothing about the other accounts.

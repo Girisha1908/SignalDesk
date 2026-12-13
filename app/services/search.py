@@ -37,6 +37,11 @@ class Hit:
     category: str | None
 
 
+def tier_key(segment: str) -> str:
+    """"Mid-market", "mid market" and "mid_market" are the same tier."""
+    return "_".join(segment.strip().lower().replace("-", " ").split())
+
+
 def term_pattern(term: str) -> str:
     """A Postgres regex matching the term at the start of a word. Punctuation
     is escaped; spaces match any run of whitespace."""
@@ -97,7 +102,8 @@ def search_signals(session: Session, workspace_id: int, terms: list[str] | None 
     if wanted_cats:
         stmt = stmt.where(func.lower(SignalCategory.name).in_(wanted_cats))
     if segment and segment.strip():
-        stmt = stmt.where(func.lower(Account.segment) == segment.strip().lower())
+        stored = func.replace(func.replace(func.lower(Account.segment), "-", "_"), " ", "_")
+        stmt = stmt.where(stored == tier_key(segment))
     if account_id is not None:
         stmt = stmt.where(Account.id == account_id)
 

@@ -1,6 +1,6 @@
 Call note: Zippy Rides, finance check-in
 Date: 11 Dec 2026
-Attendees: Rohan Mehta (Finance Lead, Zippy Rides), Liam Patel (CSM, Northwind Spend)
+Attendees: Rohan Mehta <rohan.mehta@zippyrides.demo> (Finance Lead, Zippy Rides), Liam Patel (CSM, Northwind Spend)
 
 Summary
 Rohan is happy with card controls and the receipt reminders. The pain is the weekly expense report: his team rebuilds it by hand for the city managers.

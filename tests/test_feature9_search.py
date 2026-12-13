@@ -109,7 +109,7 @@ def test_terms_match_word_starts_in_any_field(ws):
 
 
 def test_segment_window_types_and_categories(ws):
-    # The Tunebox adoption risk is Mid-market, so an enterprise question leaves it out.
+    # The Tunebox adoption risk is mid_market, so an enterprise question leaves it out.
     assert run(ws, terms=["activated"], segment="enterprise")[0] == []
     # 6 Dec is inside 7 days of 12 Dec; 14 Nov (Zippy GL request) is not inside 20.
     assert ("Tunebox Audio", "Card adoption stuck at 40% of staff") in run(ws, since_days=7)[0]
@@ -143,7 +143,7 @@ def test_other_workspaces_never_show(ws):
 
 def test_mcp_answers_the_enterprise_question_with_quotes_and_timestamps(client, ws):
     kestrel = ok(client, "list_accounts", query="Kestrel")["accounts"][0]
-    assert kestrel["segment"] == "Enterprise"
+    assert kestrel["segment"] == "enterprise"
     src = ok(client, "log_source", account_id=kestrel["id"], kind="transcript",
              title="Kestrel Health API review", body=LATENCY_TRANSCRIPT)["source_id"]
     quote = "The card API latency is hurting us, our hospital system sync times out at month-end."

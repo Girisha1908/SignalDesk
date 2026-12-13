@@ -42,13 +42,12 @@ Both URLs reach the same demo workspace. An unknown key gets HTTP 401.
    - **Signals:** the new opportunity (two new city teams).
    - **Activity:** one line per tool Claude called.
 6. Optional, to see the other features:
-   - Paste `samples/transcript.txt` and `samples/email.txt` the same way. Claude creates Kestrel Health and Lumen Jewels, and their asks add evidence to the same request instead of creating duplicates (3 accounts). From the email's From line Claude also saves Priya Nair as a contact (`add_contact`).
-   - Revenue: type each account's ARR on its Account page, or paste a note that states a contract value ("Our contract is ₹24 lakh a year"); Requests then sorts by ARR.
-   - Queue another call or email in **Inbox → Add to inbox**, then say **"Process my SignalDesk inbox"**.
+   - Paste `samples/transcript.txt` and `samples/email.txt` the same way. Claude creates Kestrel Health and Lumen Jewels, and their asks add evidence to the same request instead of creating duplicates: 3 accounts, ₹51L ARR. (In the demo, each demo customer's ARR and tier fill in when Claude creates it.) Claude also saves Rohan Mehta, Meera Iyer and Priya Nair as contacts (`add_contact`) from the email addresses in the samples.
+   - Say **"Process my SignalDesk inbox"**. The queued Tunebox call adds a 4th account (₹63L); the Deskhive email becomes a card-adoption risk.
    - Ask **"Which enterprise accounts mentioned stalled onboarding in the last 30 days? Show the quotes."** Claude calls `search_signals` and answers with exact quotes, dates and call timestamps.
 7. Tell the customers by email:
    - On the request page, set **Status** to *Planned* or *Shipped* and write a **Note for customers** (it goes into the email).
-   - The **Email customers** box previews one email for each contact at every account that asked, with the subject and body. Contacts come from Claude (Priya Nair here) or the **Contacts** card on each Account page, where an admin can add one or switch their emails off. Nothing is sent until an admin clicks **Confirm and send**. Claude cannot send emails.
+   - The **Email customers** box previews one email for each contact at every account that asked (Rohan Mehta, Meera Iyer and Priya Nair), with the subject and body. Contacts come from Claude or the **Contacts** card on each Account page, where an admin can add one or switch their emails off. Nothing is sent until an admin clicks **Confirm and send**. Claude cannot send emails.
    - Open the **Outbox** to see each email and its status. On the demo, emails are logged there instead of being delivered; with SMTP settings they are sent for real. Nobody gets the same email twice.
 8. Check the **customer portal**:
    - In **Settings → Customer logins**, create a login for Zippy Rides (e.g. `ops@zippyrides.demo`, a password of your choice).

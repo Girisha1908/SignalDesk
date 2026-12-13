@@ -4,11 +4,13 @@ Northwind Spend is a fictional spend-management platform (corporate cards,
 expense reports, vendor payments) for Indian companies.
 
 Two modes:
-- Empty (the live demo: `python -m scripts.seed`, Render's start command and
+- Live demo (`python -m scripts.seed`, Render's start command and
   Settings > Reset demo data): the workspace, the admin and member logins,
-  the signal categories, the connector key and the inbound token. No
-  accounts, signals, requests, inbox items, people or contacts: Claude
-  creates those from the calls, transcripts and emails it is given.
+  the signal categories, the connector key, the inbound token and the 2
+  inbox items (with no account yet). No accounts, signals, requests, people
+  or contacts: Claude creates those from the calls, transcripts and emails it
+  is given. When it creates one of the five demo customers, its ARR and tier
+  are filled in from scripts/demo_accounts.py.
 - Sample data (automated tests only, seed(sample_data=True)): five fictional
   accounts with signals, requests, people, contacts and inbox items, all on
   .demo domains.
@@ -38,6 +40,7 @@ from sqlalchemy.orm import Session
 
 from app import auth, db
 from app.services import quotes
+from scripts import demo_accounts
 from app.models import (
     Account,
     AccountContact,
@@ -89,15 +92,9 @@ def on(day: int, month: int = 12, hour: int = 11) -> datetime:
 
 # ---- Demo content ---------------------------------------------------------
 
-# name, domain, segment (size tier), ARR in rupees. All fictional.
-# Enterprise vs Mid-market lets Claude answer "which enterprise accounts ...".
-ACCOUNTS = [
-    ("Zippy Rides", "zippyrides.demo", "Enterprise", 18_00_000),          # bike-taxi app
-    ("Kestrel Health", "kestrelhealth.demo", "Enterprise", 24_00_000),    # hospital chain
-    ("Lumen Jewels", "lumenjewels.demo", "Mid-market", 9_00_000),         # D2C jewellery brand
-    ("Tunebox Audio", "tunebox.demo", "Mid-market", 12_00_000),           # audio streaming app
-    ("Deskhive Coworking", "deskhive.demo", "Enterprise", 15_00_000),     # coworking chain
-]
+# name, domain, segment (size tier), ARR in rupees. All fictional. The same
+# list fills ARR and tier when Claude creates these accounts in the live demo.
+ACCOUNTS = [(d.name, d.domain, d.tier, d.arr) for d in demo_accounts.DEMO_ACCOUNTS]
 
 # Two unprocessed inbox items for "Process my SignalDesk inbox" in the demo.
 INBOX = [
@@ -380,8 +377,11 @@ def create_users(
 
 
 def create_inbox(session: Session, ws_id: int, accounts: dict[str, Account]) -> int:
+    """The 2 inbox items. With no accounts yet (the live demo) they have no
+    account: Claude creates it while processing the inbox."""
     for item in INBOX:
-        session.add(InboxItem(workspace_id=ws_id, account_id=accounts[item["account"]].id, kind=item["kind"],
+        acc = accounts.get(item["account"])
+        session.add(InboxItem(workspace_id=ws_id, account_id=acc.id if acc else None, kind=item["kind"],
                               title=item["title"], body=item["body"], received_at=item["at"],
                               status="unprocessed", created_by="seed"))
     session.flush()
@@ -546,11 +546,12 @@ def seed(session: Session, api_key: str | None = None, admin_password: str | Non
     if not sample_data:
         create_team(session, ws.id, admin_password)
         cats = create_categories(session, ws.id)
+        inbox = create_inbox(session, ws.id, {})
         session.flush()
         return SeedResult(workspace_id=ws.id, key_last4=ws.api_key_last4, generated_key=generated_key,
                           generated_inbound_token=generated_inbound, generated_admin_password=generated_admin,
                           counts={"accounts": 0, "categories": len(cats), "signals": 0, "requests": 0,
-                                  "inbox_items": 0})
+                                  "inbox_items": inbox})
     accounts = create_accounts(session, ws.id)
     create_users(session, ws.id, accounts, admin_password, customer_password)
     contacts = create_contacts(session, ws.id, accounts)

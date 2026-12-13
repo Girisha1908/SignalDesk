@@ -3,7 +3,7 @@
 from sqlalchemy import func, or_, select
 from sqlalchemy.orm import Session
 
-from app.models import DEAL_ROLES, TAGS, Account, Person, PersonFact, Source
+from app.models import DEAL_ROLES, TAGS, Account, Person, PersonFact, Source, Workspace
 from app.services import NotFound, ServiceError, activity
 
 
@@ -63,7 +63,17 @@ def upsert_account(session: Session, workspace_id: int, actor: str, name: str,
     session.add(acc)
     session.flush()
     activity.record(session, workspace_id, actor, action, "account", acc.id, {"name": acc.name})
+    fill_demo_account(session, workspace_id, acc)
     return acc, True
+
+
+def fill_demo_account(session: Session, workspace_id: int, acc: Account) -> None:
+    """Demo workspace only: give a newly created demo customer its ARR and
+    tier (scripts/demo_accounts.py). Other workspaces are left alone."""
+    from scripts import demo_accounts  # demo data lives with the seed scripts
+
+    ws = session.get(Workspace, workspace_id)
+    demo_accounts.apply(session, ws.slug, acc)
 
 
 HONORIFICS = {"dr", "mr", "mrs", "ms", "miss", "prof", "sir", "shri", "smt"}

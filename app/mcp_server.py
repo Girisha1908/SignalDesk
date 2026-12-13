@@ -44,7 +44,7 @@ from app.services import workspace as workspace_service
 ACTOR = "claude"
 
 INSTRUCTIONS = """You are logging customer signals into SignalDesk.
-1. Call whoami first. Find or create the account with list_accounts / upsert_account. Name the account after the customer company in the source, with its web domain when the source shows one (e.g. from an email address), and its segment (Enterprise, Mid-market or SMB) when the source makes it clear.
+1. Call whoami first. Find or create the account with list_accounts / upsert_account. Name the account after the customer company in the source, with its web domain when the source shows one (e.g. from an email address), and its segment (enterprise, mid_market or smb) when the source makes it clear.
 2. Call log_source once for each call note, transcript or email, with its full text in body.
 3. For each signal, copy the customer's words exactly into quote. Never invent a quote or a number. SignalDesk checks every quote against the source body; if log_signal says the quote was not found, call update_signal_quote with the exact words from the source.
 4. Tag V when the source states it, A when you are inferring, C when it needs confirming with the customer.
@@ -390,8 +390,8 @@ def search_signals(ctx: Context, terms: list[str] | None = None,
     the last 30 days?". terms: words that must start a word in the signal
     title, summary, quote or category (any term matches; pass synonyms too,
     e.g. ["latency", "slow", "timeout", "onboarding", "activated"]). No terms
-    = every signal in the window. segment: e.g. "Enterprise" (see
-    list_accounts). since_days counts back from today by the date the customer
+    = every signal in the window. segment: e.g. "enterprise" or "mid_market"
+    (see list_accounts; case, dashes and spaces are ignored). since_days counts back from today by the date the customer
     said it. Read only."""
     def work(session: Session, ws_id: int) -> dict:
         hits, more = search_service.search_signals(session, ws_id, terms, types, categories, segment,
