@@ -241,6 +241,17 @@ def account_arr(account_id: int, arr: str = Form(""), user: User = Depends(admin
 
 
 
+
+@router.post("/accounts/{account_id}/segment")
+def account_segment(account_id: int, segment: str = Form(""), user: User = Depends(admin_user),
+                    session: Session = Depends(db.get_session)):
+    """Admin only: set an account's segment (size tier). Empty clears it."""
+    from app.services import accounts as account_service
+
+    account_service.set_segment(session, user.workspace_id, actor(user), account_id, segment)
+    session.commit()
+    return refresh()
+
 @router.post("/accounts/{account_id}/contacts")
 def contact_add(account_id: int, name: str = Form(...), email: str = Form(...), user: User = Depends(admin_user),
                 session: Session = Depends(db.get_session)):

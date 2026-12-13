@@ -61,6 +61,8 @@
   <span class="text-light-on-surface-muted tabular-nums shrink-0" title="{{ line.row.created_at|date }}">{{ line.row.created_at|time }}</span>
   <span class="material-symbols-outlined text-body-md shrink-0 mt-0.5 {{ 'text-accent' if line.is_claude else 'text-light-on-surface-muted' }}" aria-hidden="true">{{ 'smart_toy' if line.is_claude else 'person' }}</span>
   <span class="text-light-on-surface min-w-0">
+    <span class="{{ 'text-accent' if line.is_claude else 'text-light-on-surface' }}">{{ line.actor }}</span>
+    <span class="text-light-on-surface-muted">·</span>
     {{ line.row.action }}
     <span class="text-light-on-surface-muted">·
       {% if line.url %}<a href="{{ line.url }}" class="hover:text-link hover:underline">{{ line.label }}</a>{% else %}{{ line.label }}{% endif %}

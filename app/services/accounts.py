@@ -196,3 +196,24 @@ def set_arr(session: Session, workspace_id: int, actor: str, account_id: int, ar
         activity.record(session, workspace_id, actor, action, "account", acc.id,
                         {"name": acc.name, "arr": arr, "was": old, "account_id": acc.id})
     return acc
+
+
+SEGMENT_MAX = 100  # accounts.segment is String(100)
+
+
+def set_segment(session: Session, workspace_id: int, actor: str, account_id: int, segment: str | None,
+                action: str = "edit_account_segment") -> Account:
+    """People only (an admin on the Account page): set or clear the account's
+    size tier, e.g. Enterprise, Mid-market or SMB. Claude can only fill an
+    empty one, through upsert_account."""
+    acc = get_account(session, workspace_id, account_id)
+    segment = (segment or "").strip() or None
+    if segment and len(segment) > SEGMENT_MAX:
+        raise ServiceError(f"Segment must be {SEGMENT_MAX} characters or fewer.")
+    if acc.segment != segment:
+        old = acc.segment
+        acc.segment = segment
+        session.flush()
+        activity.record(session, workspace_id, actor, action, "account", acc.id,
+                        {"name": acc.name, "segment": segment, "was": old, "account_id": acc.id})
+    return acc

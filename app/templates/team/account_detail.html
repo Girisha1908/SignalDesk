@@ -17,6 +17,20 @@
   {% endif %}
 </section>
 
+<section aria-label="Segment" class="flex flex-wrap items-center gap-gutter-md">
+  <span class="font-eyebrow text-eyebrow uppercase text-light-on-surface-muted">Segment</span>
+  <span id="segment-value" class="font-body text-body-md">{{ account.segment or "Not set" }}</span>
+  {% if user.role == "admin" %}
+  <form class="flex items-center gap-2" hx-post="/app/x/accounts/{{ account.id }}/segment">
+    <label class="sr-only" for="segment-input">Segment</label>
+    <input id="segment-input" name="segment" list="segment-options" maxlength="100" value="{{ account.segment or '' }}"
+      placeholder="e.g. Enterprise" class="{{ input_class() }} w-40">
+    <datalist id="segment-options"><option value="Enterprise"><option value="Mid-market"><option value="SMB"></datalist>
+    <button type="submit" class="{{ button_secondary() }}">Save segment</button>
+  </form>
+  {% endif %}
+</section>
+
 <section aria-label="Account numbers" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-gutter-md items-stretch">
   {{ metric_card("OPEN REQUESTS", row.open_requests, "this account asked for") }}
   {{ metric_card("OPPORTUNITIES", row.opportunities, "not dismissed") }}

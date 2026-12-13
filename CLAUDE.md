@@ -57,6 +57,7 @@ Two ways, both mapping a workspace key to its workspace, both returning 401 for 
 - CSS: `npm install` once, then `npm run build:css` after changing templates. It builds `app/static/tailwind.css` from `tailwind.config.js` (Stitch tokens) and the built file is committed, so the deploy needs no Node. `app/static/htmx.min.js` is htmx 2.0.4.
 - Kept from the spec over Stitch: no "Log signal" button on Overview (signals come from Claude); no "Execution" links on Request detail (merge form instead); no "Last login" column in Settings (no such field); Push all lives on the Requests list (it acts on the filtered list).
 - Signal quotes are never editable in the app. Creating a task from a signal keeps the signal open and shows "Task created".
+- People can edit a request's title, description, urgency (and the other fields) inline on Request detail; on a signal card: Edit (priority, tag, category, title), → Create task, and one-click Dismiss. Admins type ARR and segment on Account detail (`accounts.set_segment`). Activity lines show who: "Claude" or the person's name (`views.activity_lines`). Tests: `tests/test_feature11_team_edits.py`.
 - "Reset demo data" (admin, Settings) re-runs `scripts.seed.seed_from_env` for the demo workspace only (an empty start) and logs everyone out.
 
 ## Customer portal (Phase 4)

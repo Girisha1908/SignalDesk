@@ -236,6 +236,7 @@ The portal is the riskiest part, so its rules are written as tests that must pas
 | Send the Monday digest now | No | No | Yes | No |
 | Read the waiting list and the digest | Yes | Yes | Yes | No |
 | Set account ARR | Yes | No | Yes | No |
+| Set account segment | Only when empty (`upsert_account`) | No | Yes | No |
 | Add customer contacts | Yes | No | Yes | No |
 | Switch a contact's emails off or on | No | No | Yes | No |
 | Approve, rename or archive categories | No | Yes | Yes | No |
@@ -329,14 +330,14 @@ Left menu, top to bottom: workspace name, then Overview, Inbox (n unprocessed), 
 | Inbox | `/app/inbox` | "Drop it in once, let Claude process it later" | "Add to inbox": paste text or upload .txt, .vtt or .md, pick the kind and optionally the account. Unprocessed and Processed tabs |
 | Requests | `/app/requests` | "Every feature request, with the evidence behind it" | Table: title + chips, ARR (₹42L, ₹1.2Cr), accounts, mentions, urgency pill, status, portal switch. Sorted by ARR, with an option to sort by accounts. Filter by status. Push all to portal button (admin). A "Waiting on us" tab lists account, request, status, days waiting and ARR, with a "Send update" button that opens the update email preview |
 | Request detail | `/app/requests/{id}` | The request title | Left: icon, chips (urgency, classification, Mentioned n×), editable Description, Why they need it, Impact assessment (urgency, classification, impact type), status select, customer note, Visible in portal switch. Middle tabs: Evidence (n) and Claude summary. Right sidebar: "₹42L ARR asking", total mentions, accounts, first mentioned, account list, "Customer portal: x of y requests visible", the email preview when the status is planned or shipped, or the update email with `?email=update` when planned or building (admin confirms), "Possible duplicates" with Merge, merge form |
-| Signals | `/app/signals` | "Every growth signal, in one list" | Tabs Opportunities and Risks. Signal cards. Bulk dismiss |
+| Signals | `/app/signals` | "Every growth signal, in one list" | Tabs Opportunities and Risks. Signal cards. Bulk dismiss, and Dismiss on each card |
 | Accounts | `/app/accounts` | "Your accounts" | Table: name, open requests, opportunities, risks, last signal date |
-| Account detail | `/app/accounts/{id}` | Account name | ARR (editable by admins), Questathon-style cards, then People with the dark fact table, then Contacts (admins add one, or switch its emails off or on), then this account's signals, evidence and sources |
+| Account detail | `/app/accounts/{id}` | Account name | ARR and segment (both typed by admins; segment suggests Enterprise, Mid-market, SMB), Questathon-style cards, then People with the dark fact table, then Contacts (admins add one, or switch its emails off or on), then this account's signals, evidence and sources |
 | Source | `/app/sources/{id}` | The source title | The full source text, with a signal's quote highlighted (`?signal=`) |
 | Action Centre | `/app/tasks` | "What to do next" | Task list with owner, due date, source signal link, done checkbox |
 | Monday digest | `/app/digest` | "Your week in SignalDesk" | 4 metric cards, the plain-text digest as it is emailed, who has had this week's digest, "Send now" (admin) |
 | Outbox | `/app/outbox` | "Every email sent to customers" | Every email with its status (queued, sent, logged, failed); click one for the full email |
-| Activity | `/app/activity` | "Everything Claude wrote" | One mono line per write, like the Slack agent log: time, actor, tool, entity link |
+| Activity | `/app/activity` | "Everything Claude wrote" | One mono line per write, like the Slack agent log: time, actor ("Claude" or the person's name), tool, entity link |
 | Settings | `/app/settings` | "Connect Claude" | MCP URL and masked key, 3 setup steps, inbound email URL, email sending "Live (SMTP)" or "Demo mode (logged only)", signal categories, customer logins per account, team members, Reset demo data (admin) |
 
 ### Portal screens
@@ -350,7 +351,7 @@ Left menu, top to bottom: workspace name, then Overview, Inbox (n unprocessed), 
 
 | Component | Parts |
 | --- | --- |
-| Signal card | Checkbox, priority pill, account name (bold), title, quote in muted italic (two lines, expands), category chip, tag badge, quote chip, "View source", date, "→ Create task" link on the right |
+| Signal card | Checkbox, priority pill, account name (bold), title, quote in muted italic (two lines, expands), category chip, tag badge, quote chip, "View source", date; on the right "→ Create task", "Edit" (title, priority, tag, category; never the quote) and "Dismiss" (one click, with a confirm) |
 | Quote chip | Green "✓ Quote verified", amber "Close match", red "⚠ Not in source" |
 | Evidence item | Purple avatar with account initials, account name, time ago, source title, quote, quote chip, "View source" (source text with the quote highlighted), "Edit" |
 | Metric card | Mono label, serif number, muted caption |
@@ -359,7 +360,7 @@ Left menu, top to bottom: workspace name, then Overview, Inbox (n unprocessed), 
 | Tag badge | V in text colour, A and C in orange, with a hover legend: "V verified · A our assumption · C ask the customer" |
 | Switch | Blue when on; asks to confirm when turning a request visible |
 | Dark fact table | Fact, Detail, Tag, Source columns; black background |
-| Activity line | Mono time, a small tool icon, tool name, entity link |
+| Activity line | Mono time, a small icon, who ("Claude" in orange, or the person's name), action, entity link |
 
 ### Waiting on us, Monday digest and Try it in Claude
 

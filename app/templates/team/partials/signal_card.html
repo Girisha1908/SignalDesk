@@ -35,5 +35,10 @@
     {% endif %}
     <button type="button" class="font-label text-label-sm text-light-on-surface-muted hover:text-link hover:underline"
       hx-get="/app/x/signals/{{ s.id }}/edit?as=card" hx-target="#signal-{{ s.id }}" hx-swap="outerHTML">Edit</button>
+    {% if s.status != "dismissed" %}
+    <button type="button" class="font-label text-label-sm text-light-on-surface-muted hover:text-link hover:underline"
+      hx-post="/app/x/signals/dismiss" hx-vals='{"signal_ids": "{{ s.id }}"}'
+      hx-confirm="Dismiss this signal? It leaves the lists but stays in Activity.">Dismiss</button>
+    {% endif %}
   </div>
 </article>
