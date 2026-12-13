@@ -240,6 +240,31 @@ def account_arr(account_id: int, arr: str = Form(""), user: User = Depends(admin
     return refresh()
 
 
+
+@router.post("/accounts/{account_id}/contacts")
+def contact_add(account_id: int, name: str = Form(...), email: str = Form(...), user: User = Depends(admin_user),
+                session: Session = Depends(db.get_session)):
+    """Admin only: add a contact who can get planned / shipped emails."""
+    from app.services import contacts as contact_service
+
+    _, created = contact_service.add_contact(session, user.workspace_id, actor(user), account_id, name, email,
+                                             action="add_contact")
+    if not created:
+        raise ServiceError("That email is already a contact on this account.")
+    session.commit()
+    return refresh()
+
+
+@router.post("/contacts/{contact_id}/notify")
+def contact_notify(contact_id: int, notify: str = Form(...), user: User = Depends(admin_user),
+                   session: Session = Depends(db.get_session)):
+    """Admin only: switch customer emails on or off for one contact."""
+    from app.services import contacts as contact_service
+
+    contact_service.set_notify(session, user.workspace_id, actor(user), contact_id, notify == "true")
+    session.commit()
+    return refresh()
+
 # ---- Tasks ----------------------------------------------------------------------
 
 

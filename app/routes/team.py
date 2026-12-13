@@ -19,6 +19,7 @@ from app.models import Activity, FeatureRequest, Signal, User, Workspace
 from app.services import accounts as account_service
 from app.services import activity as activity_service
 from app.services import categories as category_service
+from app.services import contacts as contact_service
 from app.services import digest as digest_service
 from app.services import inbox as inbox_service
 from app.services import outbox as outbox_service
@@ -234,7 +235,8 @@ def account_detail(request: Request, account_id: int, user: User = Depends(team_
         people=account_service.people_with_facts(session, ws_id, acc.id),
         cards=signal_cards(session, ws_id, list(signals)),
         evidence=account_evidence(session, ws_id, acc.id),
-        sources=account_service.sources_for(session, ws_id, acc.id)))
+        sources=account_service.sources_for(session, ws_id, acc.id),
+        contacts=contact_service.list_contacts(session, ws_id, acc.id)))
 
 
 # ---- Source (full text, quote highlighted) ------------------------------------------

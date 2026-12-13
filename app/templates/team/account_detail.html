@@ -1,5 +1,5 @@
 {% extends "team/shell.html" %}
-{% from "components/ui.html" import page_header, metric_card, chip, status_pill, tag_badge, empty_state %}
+{% from "components/ui.html" import page_header, metric_card, chip, status_pill, tag_badge, empty_state, input_class, button_secondary %}
 {% block content %}
 {{ page_header("SIGNALDESK · ACCOUNTS · " ~ (account.segment or "ACCOUNT")|upper, account.name, account.domain) }}
 
@@ -67,6 +67,43 @@
   {% else %}
   {{ empty_state("No people yet. In Claude, share a transcript and say: Log the signals and people facts from this in SignalDesk.") }}
   {% endfor %}
+</section>
+
+<!-- Contacts: who gets planned / shipped emails -->
+<section id="contacts" aria-label="Contacts" class="flex flex-col gap-3">
+  <h2 class="font-headline text-headline-sm text-light-on-surface">Contacts</h2>
+  <p class="font-body text-body-sm text-light-on-surface-muted">People here get the planned, shipped and update emails, only after an admin clicks Confirm and send on the request. Claude adds them from the emails it logs.</p>
+  {% if contacts %}
+  <ul class="bg-light-surface border border-light-outline rounded divide-y divide-light-outline">
+    {% for c in contacts %}
+    <li class="px-gutter-lg py-3 flex flex-wrap items-center justify-between gap-2">
+      <span class="flex flex-col">
+        <span class="font-label text-label-md">{{ c.name }}</span>
+        <span class="font-mono text-mono-sm text-light-on-surface-muted">{{ c.email }}</span>
+      </span>
+      {% if user.role == "admin" %}
+      <form hx-post="/app/x/contacts/{{ c.id }}/notify">
+        <input type="hidden" name="notify" value="{{ 'false' if c.notify else 'true' }}">
+        <button type="submit" class="{{ button_secondary() }}">{{ "Emails on · Turn off" if c.notify else "Emails off · Turn on" }}</button>
+      </form>
+      {% else %}
+      <span class="font-body text-body-sm text-light-on-surface-muted">{{ "Gets emails" if c.notify else "Emails off" }}</span>
+      {% endif %}
+    </li>
+    {% endfor %}
+  </ul>
+  {% else %}
+  {{ empty_state("No contacts yet. Claude adds them when it logs an email from this customer.") }}
+  {% endif %}
+  {% if user.role == "admin" %}
+  <form class="flex flex-wrap items-end gap-2" hx-post="/app/x/accounts/{{ account.id }}/contacts">
+    <label class="flex flex-col gap-1"><span class="font-label text-label-sm text-light-on-surface-muted">Name</span>
+      <input name="name" required class="{{ input_class() }}"></label>
+    <label class="flex flex-col gap-1"><span class="font-label text-label-sm text-light-on-surface-muted">Email</span>
+      <input name="email" type="email" required class="{{ input_class() }}"></label>
+    <button type="submit" class="{{ button_secondary() }}">Add contact</button>
+  </form>
+  {% endif %}
 </section>
 
 <!-- This account's signals -->

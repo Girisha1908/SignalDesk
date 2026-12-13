@@ -1,4 +1,4 @@
-"""SignalDesk's MCP server: the 17 tools a team's Claude calls.
+"""SignalDesk's MCP server: the 18 tools a team's Claude calls.
 
 Built on the official MCP Python SDK v2, where FastMCP is now called
 MCPServer (from mcp.server.mcpserver import MCPServer).
@@ -31,6 +31,7 @@ from app.models import Account, Signal, SignalCategory, Source, Task, Workspace
 from app.services import ServiceError
 from app.services import accounts as account_service
 from app.services import categories as category_service
+from app.services import contacts as contact_service
 from app.services import digest as digest_service
 from app.services import inbox as inbox_service
 from app.services import requests as request_service
@@ -43,7 +44,7 @@ from app.services import workspace as workspace_service
 ACTOR = "claude"
 
 INSTRUCTIONS = """You are logging customer signals into SignalDesk.
-1. Call whoami first. Find or create the account with list_accounts / upsert_account.
+1. Call whoami first. Find or create the account with list_accounts / upsert_account. Name the account after the customer company in the source, with its web domain when the source shows one (e.g. from an email address), and its segment (Enterprise, Mid-market or SMB) when the source makes it clear.
 2. Call log_source once for each call note, transcript or email, with its full text in body.
 3. For each signal, copy the customer's words exactly into quote. Never invent a quote or a number. SignalDesk checks every quote against the source body; if log_signal says the quote was not found, call update_signal_quote with the exact words from the source.
 4. Tag V when the source states it, A when you are inferring, C when it needs confirming with the customer.
@@ -54,7 +55,8 @@ INSTRUCTIONS = """You are logging customer signals into SignalDesk.
 9. When the user says "process my inbox", call get_inbox, then for each item call log_source with its inbox_item_id (the body comes from the item), log the signals as usual, and ignore_inbox_item anything that holds no customer signal.
 10. When the user asks "what happened this week?", call get_digest.
 11. When the user asks who is waiting on us for an update, call list_waiting. You cannot email customers; point the user to the app_url, where a person sends the update.
-12. When the user asks which accounts mentioned something (for example "Which enterprise accounts mentioned API latency or stalled onboarding in the last 30 days?"), call search_signals with the key words and close synonyms as terms, plus segment and since_days. If it finds little, call it again without terms and judge by meaning. Answer with each account's exact quotes, the date and the timestamp when there is one, and the app links. Never invent a quote."""
+12. When the user asks which accounts mentioned something (for example "Which enterprise accounts mentioned API latency or stalled onboarding in the last 30 days?"), call search_signals with the key words and close synonyms as terms, plus segment and since_days. If it finds little, call it again without terms and judge by meaning. Answer with each account's exact quotes, the date and the timestamp when there is one, and the app links. Never invent a quote.
+13. When a source names a person at the customer together with their email address (an email's From line or signature), call add_contact so they can get planned / shipped emails later. Never guess an address. Adding a contact sends nothing."""
 
 mcp = MCPServer("SignalDesk", instructions=INSTRUCTIONS)
 
@@ -329,6 +331,20 @@ def add_person_fact(ctx: Context, account_id: int, person_name: str, fact: str,
                 "app_url": app_url(f"/app/accounts/{account_id}#people")}
     return run_tool(ctx, work)
 
+
+@mcp.tool()
+def add_contact(ctx: Context, account_id: int, name: str, contact_email: str) -> dict:
+    """Save a person at a customer account who can get "planned" / "shipped"
+    emails, when a source shows their email address (e.g. an email's From
+    line). Returns the existing contact if that address is already saved.
+    Sends nothing: a person confirms every customer email in the app."""
+    def work(session: Session, ws_id: int) -> dict:
+        contact, created = contact_service.add_contact(session, ws_id, ACTOR, account_id, name, contact_email,
+                                                       action="add_contact")
+        return {"contact_id": contact.id, "name": contact.name, "contact_email": contact.email,
+                "notify": contact.notify, "created": created,
+                "app_url": app_url(f"/app/accounts/{account_id}#contacts")}
+    return run_tool(ctx, work)
 
 @mcp.tool()
 def create_task(ctx: Context, account_id: int, title: str, signal_id: int | None = None,

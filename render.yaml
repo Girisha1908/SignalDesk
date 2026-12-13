@@ -33,7 +33,5 @@ services:
         sync: false
       - key: DEMO_ADMIN_PASSWORD
         sync: false
-      - key: DEMO_CUSTOMER_PASSWORD
-        sync: false
       # Optional: SMTP_HOST, SMTP_PORT, SMTP_USER, SMTP_PASSWORD, SMTP_FROM to send
       # real customer emails. Without them emails are only logged in the Outbox.

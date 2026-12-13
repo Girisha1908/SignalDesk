@@ -65,7 +65,7 @@ Build one demo workspace with team and customer logins, the MCP server, six team
 | In the MVP | Out (pitch it as later) |
 | --- | --- |
 | One seeded workspace, many accounts | Self-serve signup and billing |
-| MCP server with 17 tools | HubSpot or Salesforce sync |
+| MCP server with 18 tools | HubSpot or Salesforce sync |
 | Team screens: Overview, Requests, Request detail, Signals (opportunities and risks), Accounts, Account detail with People, Action Centre, Activity, Settings | Slack alerts |
 | Customer portal with login | Email notifications beyond planned / shipped / update and the Monday digest |
 | Edit, merge, dismiss, create task, portal switch, Push all to portal | Customer voting and comments |
@@ -165,7 +165,7 @@ Every table has `workspace_id`, and every query filters by it. A signal always p
 | `person_facts` | id, person\_id, fact, detail, tag (`V`, `A`, `C`), source\_label, source\_id | The champion-coach table |
 | `tasks` | id, workspace\_id, account\_id, signal\_id, title, owner\_user\_id, due\_date, status (`open`, `done`) | Action Centre |
 | `signal_categories` | id, workspace\_id, name, applies\_to (`opportunity`, `risk`, `both`), status (`active`, `suggested`, `archived`), created\_by, created\_at | Per-workspace categories; unique on (workspace\_id, lower(name)) |
-| `account_contacts` | id, workspace\_id, account\_id, name, email, notify | Who gets "planned" / "shipped" emails |
+| `account_contacts` | id, workspace\_id, account\_id, name, email, notify | Who gets "planned" / "shipped" / "update" emails. Added by Claude (`add_contact`) or an admin (Account detail); one per account and lower(email). No delete (outbox rows cascade from it): an admin switches `notify` off instead |
 | `outbox_emails` | id, workspace\_id, request\_id (nullable), contact\_id (nullable), kind (`planned`, `shipped`, `update`, `digest`), to\_email, subject, body\_text, status (`queued`, `sent`, `logged`, `failed`), error, digest\_week, created\_at, sent\_at | Partial unique (request\_id, contact\_id, kind) except `update`: nobody gets the same planned or shipped email twice. Partial unique (workspace\_id, to\_email, digest\_week) for `digest`: one digest per person per week. Digest rows have no request or contact |
 | `inbox_items` | id, workspace\_id, account\_id (nullable), kind (`call`, `transcript`, `email`, `other`), title, body, received\_at, status (`unprocessed`, `processed`, `ignored`), processed\_source\_id, created\_by | Calls and emails waiting for Claude |
 | `activity` | id, workspace\_id, actor (`claude` or user id), action, entity, entity\_id, detail\_json, created\_at | Shows every write, like the agent log on your slide |
@@ -176,7 +176,7 @@ The `pg_trgm` extension is enabled with a GIN trigram index on `feature_requests
 
 ## Architecture: MCP tools
 
-Seventeen tools. Claude can read and write signals, requests, people facts, tasks, account ARR and the inbox, and read the waiting list, the weekly digest and a search over signals. It can never change portal visibility, request status, logins or keys, approve categories, or send emails: those stay with people.
+Eighteen tools. Claude can read and write signals, requests, people facts, tasks, account ARR, customer contacts and the inbox, and read the waiting list, the weekly digest and a search over signals. It can never change portal visibility, request status, logins or keys, approve categories, or send emails: those stay with people.
 
 | Tool | Inputs | Returns | Rules |
 | --- | --- | --- | --- |
@@ -195,6 +195,7 @@ Seventeen tools. Claude can read and write signals, requests, people facts, task
 | `get_digest` | none | This week's digest: new requests with arr, new risks, arr\_at\_risk, top 3 requests by arr, waiting list, and the plain text | Read only. For "What happened this week?" |
 | `search_signals` | terms, types, categories, segment, account\_id, since\_days (default 30, max 365), limit (default 50, max 200) | accounts (id, name, segment, arr, signal count, latest date; highest arr first) and signals (type, title, category, status, account, exact quote, quote\_status, said\_on, timestamp, source, app\_url to the highlighted source), count, more | Read only. For "Which enterprise accounts mentioned API latency or stalled onboarding in the last 30 days?" Each term matches at the start of a word (Postgres `\m`, case-insensitive) in title, summary, quote or category name; any term matches. No terms = every signal in the window, for Claude to judge by meaning. The window is on the source's occurred\_at. Dismissed signals are left out; an unknown category or type is refused. Code in `app/services/search.py` |
 | `set_account_arr` | account\_id, arr | account with arr | When a source states a contract value; logged in activity |
+| `add_contact` | account\_id, name, contact\_email | contact id, name, contact\_email, notify, created, app\_url | When a source shows a customer person's email (e.g. an email's From line). Returns the existing contact for the same address on that account. Sends nothing; the parameter is `contact_email` because no tool accepts an `email` argument (logins) |
 | `get_inbox` | limit (default 10) | Unprocessed items: id, kind, title, account (if known), body | For "process my inbox" |
 | `ignore_inbox_item` | inbox\_item\_id, reason | status | For items with no customer signal |
 
@@ -204,7 +205,7 @@ Every tool returns compact JSON with an `app_url`, so Claude can show a link int
 
 ```
 You are logging customer signals into SignalDesk.
-1. Call whoami first. Find or create the account with list_accounts / upsert_account.
+1. Call whoami first. Find or create the account with list_accounts / upsert_account. Name the account after the customer company in the source, with its web domain when the source shows one (e.g. from an email address), and its segment (Enterprise, Mid-market or SMB) when the source makes it clear.
 2. Call log_source once for each call note, transcript or email, with its full text in body.
 3. For each signal, copy the customer's words exactly into quote. Never invent a quote or a number. SignalDesk checks every quote against the source body; if log_signal says the quote was not found, call update_signal_quote with the exact words from the source.
 4. Tag V when the source states it, A when you are inferring, C when it needs confirming with the customer.
@@ -216,6 +217,7 @@ You are logging customer signals into SignalDesk.
 10. When the user asks "what happened this week?", call get_digest.
 11. When the user asks who is waiting on us for an update, call list_waiting. You cannot email customers; point the user to the app_url, where a person sends the update.
 12. When the user asks which accounts mentioned something (for example "Which enterprise accounts mentioned API latency or stalled onboarding in the last 30 days?"), call search_signals with the key words and close synonyms as terms, plus segment and since_days. If it finds little, call it again without terms and judge by meaning. Answer with each account's exact quotes, the date and the timestamp when there is one, and the app links. Never invent a quote.
+13. When a source names a person at the customer together with their email address (an email's From line or signature), call add_contact so they can get planned / shipped emails later. Never guess an address. Adding a contact sends nothing.
 ```
 
 ## Architecture: auth, privacy and portal rules
@@ -234,6 +236,8 @@ The portal is the riskiest part, so its rules are written as tests that must pas
 | Send the Monday digest now | No | No | Yes | No |
 | Read the waiting list and the digest | Yes | Yes | Yes | No |
 | Set account ARR | Yes | No | Yes | No |
+| Add customer contacts | Yes | No | Yes | No |
+| Switch a contact's emails off or on | No | No | Yes | No |
 | Approve, rename or archive categories | No | Yes | Yes | No |
 | Create logins, see the API key | No | No | Yes | No |
 | See their own visible requests | No | No | No | Yes |
@@ -327,7 +331,7 @@ Left menu, top to bottom: workspace name, then Overview, Inbox (n unprocessed), 
 | Request detail | `/app/requests/{id}` | The request title | Left: icon, chips (urgency, classification, Mentioned n×), editable Description, Why they need it, Impact assessment (urgency, classification, impact type), status select, customer note, Visible in portal switch. Middle tabs: Evidence (n) and Claude summary. Right sidebar: "₹42L ARR asking", total mentions, accounts, first mentioned, account list, "Customer portal: x of y requests visible", the email preview when the status is planned or shipped, or the update email with `?email=update` when planned or building (admin confirms), "Possible duplicates" with Merge, merge form |
 | Signals | `/app/signals` | "Every growth signal, in one list" | Tabs Opportunities and Risks. Signal cards. Bulk dismiss |
 | Accounts | `/app/accounts` | "Your accounts" | Table: name, open requests, opportunities, risks, last signal date |
-| Account detail | `/app/accounts/{id}` | Account name | ARR (editable by admins), Questathon-style cards, then People with the dark fact table, then this account's signals, evidence and sources |
+| Account detail | `/app/accounts/{id}` | Account name | ARR (editable by admins), Questathon-style cards, then People with the dark fact table, then Contacts (admins add one, or switch its emails off or on), then this account's signals, evidence and sources |
 | Source | `/app/sources/{id}` | The source title | The full source text, with a signal's quote highlighted (`?signal=`) |
 | Action Centre | `/app/tasks` | "What to do next" | Task list with owner, due date, source signal link, done checkbox |
 | Monday digest | `/app/digest` | "Your week in SignalDesk" | 4 metric cards, the plain-text digest as it is emailed, who has had this week's digest, "Send now" (admin) |
@@ -369,24 +373,35 @@ Empty states say what to do in Claude, for example: "No signals yet. In Claude, 
 
 ## Demo data and flow
 
-The demo workspace is Northwind Spend, a made-up spend-management platform (corporate cards, expense reports, vendor payments) for Indian companies, with five fictional customer accounts. Three sample inputs all mention the same need, so the demo shows de-duplication live.
+The demo workspace is Northwind Spend, a made-up spend-management platform (corporate cards, expense reports, vendor payments) for Indian companies. **The live demo starts empty**, like a real customer's workspace: Claude creates the accounts, signals, requests, people and contacts from the calls, transcripts and emails it is given. Three sample inputs all mention the same need, so the demo shows de-duplication live.
 
-### Seed data (`scripts/seed.py`)
+### Empty start (`scripts/seed.py`: `seed_from_env`, used by `python -m scripts.seed`, the Render start command and Settings → Reset demo data)
 
 | Item | Values |
 | --- | --- |
-| Workspace | Northwind Spend |
-| Accounts | Zippy Rides (bike-taxi app, Enterprise), Kestrel Health (hospital chain, Enterprise), Lumen Jewels (D2C jewellery brand, Mid-market), Tunebox Audio (audio streaming app, Mid-market), Deskhive Coworking (coworking chain, Enterprise). `segment` holds the tier |
+| Workspace | Northwind Spend (currency INR) |
 | Team login | admin@northwind.demo (admin), liam@northwind.demo (member) / DEMO_ADMIN_PASSWORD, or a password printed by the seed script |
-| Customer login | ops@zippyrides.demo, linked to Zippy Rides / DEMO_CUSTOMER_PASSWORD |
-| Existing requests | "Auto-map GL codes on card spends" (Zippy Rides and Deskhive Coworking, planned 34 days before the seed runs with no email since, so both accounts show 34 days under Waiting on us; visible, note "Planned for January. Your accountant will no longer type GL codes by hand."), "Slack alerts for declined cards" (Tunebox Audio, new, hidden). The Excel export request is not seeded: Claude creates it live |
+| Categories | expansion, upsell, contract, integration (opportunity); competitor, adoption (risk); all active |
+| Keys | DEMO\_WORKSPACE\_KEY (connector) and DEMO\_INBOUND\_TOKEN (POST /inbound/<token>); only hashes stored |
+| Everything else | Empty: no accounts, signals, requests, inbox items, people, contacts or customer logins |
+
+Customer logins: once Claude has created an account, an admin adds a login for it in Settings (e.g. ops@zippyrides.demo for Zippy Rides). ARR: Claude sets it when a source states a contract value (`set_account_arr`); otherwise an admin types it on Account detail.
+
+### Sample data (automated tests only: `seed(sample_data=True)`)
+
+Never shown in the live app. The tests use it so every feature has data to check.
+
+| Item | Values |
+| --- | --- |
+| Accounts | Zippy Rides (bike-taxi app, Enterprise), Kestrel Health (hospital chain, Enterprise), Lumen Jewels (D2C jewellery brand, Mid-market), Tunebox Audio (audio streaming app, Mid-market), Deskhive Coworking (coworking chain, Enterprise). `segment` holds the tier |
+| Customer login | ops@zippyrides.demo, linked to Zippy Rides (password passed in by the test) |
+| Existing requests | "Auto-map GL codes on card spends" (Zippy Rides and Deskhive Coworking, planned 34 days before the seed runs with no email since, so both accounts show 34 days under Waiting on us; visible, note "Planned for January. Your accountant will no longer type GL codes by hand."), "Slack alerts for declined cards" (Tunebox Audio, new, hidden) |
 | Existing signals | 4 opportunities, 2 risks, with quotes |
 | Existing people | Dr. Anil Rao (Head of Operations, decides) and Meera Iyer (Finance Controller, uses) at Kestrel Health, with 5 facts tagged V, A, C |
-| ARR | Zippy Rides ₹18L, Kestrel Health ₹24L, Lumen Jewels ₹9L, Tunebox Audio ₹12L, Deskhive Coworking ₹15L (currency INR) |
+| ARR | Zippy Rides ₹18L, Kestrel Health ₹24L, Lumen Jewels ₹9L, Tunebox Audio ₹12L, Deskhive Coworking ₹15L |
 | Sources | Every seeded source has its full text, so every seeded quote is verified |
 | Contacts | One per account with notify on: ops@zippyrides.demo, finance@kestrelhealth.demo, priya.nair@lumenjewels.demo, kabir@tunebox.demo, finance@deskhive.demo |
 | Inbox | 2 unprocessed items: a Tunebox Audio call note asking for a weekly Excel file, and a Deskhive email about card adoption |
-| Inbound token | DEMO\_INBOUND\_TOKEN (hash stored), for POST /inbound/<token> |
 
 ### Sample inputs (`samples/`)
 
@@ -398,15 +413,15 @@ The demo workspace is Northwind Spend, a made-up spend-management platform (corp
 
 Put the email in a test Gmail inbox for the live connector demo, and keep `email.txt` as a backup to paste.
 
-### Demo flow (2 minutes)
+### Demo flow (2 minutes, from Reset demo data)
 
-1. In Claude: "Log the signals from these in SignalDesk", with the call note pasted, the transcript uploaded and the Gmail email referenced. Claude logs the signals; each shows ✓ Quote verified.
-2. Requests shows "Scheduled Excel export of expense reports: 3 accounts · ₹51L ARR". Show that the server caught a duplicate title (possible_duplicates in Claude's tool result, and the Possible duplicates box on the request).
-3. In Claude: "Process my SignalDesk inbox". The Tunebox call adds a 4th account to the Excel request (₹63L ARR).
-4. In the app, set the status to Shipped, preview the email to ops@zippyrides.demo, confirm, and open the Outbox.
-5. Log in as the Zippy Rides customer (ops@zippyrides.demo) in an incognito window: they see it shipped, with no ARR and no quotes, and nothing about Lumen Jewels, Kestrel Health or Tunebox Audio.
-6. In Claude: "Which customers are waiting on us for an update?" Claude calls list_waiting: Zippy Rides and Deskhive Coworking, 34 days on "Auto-map GL codes on card spends". In the app, Requests → Waiting on us → Send update, confirm, and the pair leaves the list.
-7. In Claude: "What happened this week?" Claude calls get_digest. In the app, open Monday digest and click Send now; the emails show in the Outbox.
+1. In Claude: "Log the signals from these in SignalDesk", with the call note pasted, the transcript uploaded and the email pasted (or in a test Gmail inbox). Claude creates the three accounts, logs the signals (each ✓ Quote verified), creates "Scheduled Excel export of expense reports" from the first and adds the other two as evidence, and saves Priya Nair from the email's From line as a contact.
+2. Requests shows the Excel export request with 3 accounts. Show that the server caught a duplicate title (possible\_duplicates in Claude's tool result, and the Possible duplicates box on the request). Type each account's ARR on Account detail (or paste a source that states it) to rank requests by revenue.
+3. Queue more calls or emails in the Inbox (paste or upload), then in Claude: "Process my SignalDesk inbox". Matching needs join the same request.
+4. Ask Claude a cross-account question, e.g. "Which enterprise accounts mentioned stalled onboarding in the last 30 days? Show the quotes." It answers with exact quotes, dates and call timestamps.
+5. In the app, set the request to Shipped, preview the email to the account contacts, confirm, and open the Outbox.
+6. In Settings, add a customer login for Zippy Rides (ops@zippyrides.demo), switch the request to visible, and log in at the portal in an incognito window: they see it shipped, with no ARR and no quotes, and nothing about the other accounts.
+7. In Claude: "What happened this week?" Claude calls get\_digest. "Which customers are waiting on us for an update?" fills in once a planned or building request has gone 30 days without an email.
 
 ## Claude Code prompt
 

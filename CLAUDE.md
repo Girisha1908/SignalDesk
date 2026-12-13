@@ -42,6 +42,7 @@ Two ways, both mapping a workspace key to its workspace, both returning 401 for 
 
 ## Decisions made with the user
 
+- **Empty start:** the live demo has no pre-filled customers; everything comes from Claude (decided with the user, Dec 2026).
 - **Demo key:** the seed reads `DEMO_WORKSPACE_KEY` from env and stores only its hash, so a reset keeps the same key and URL. If it is unset, the seed generates a random key and prints it once.
 - **Settings shows the key masked only** (e.g. `/mcp/k/••••••••a9F2`, last 4 chars kept in `workspaces.api_key_last4`), a "Connected" status with the last MCP call time, the 3 setup steps, and the line "Your key is in your setup instructions (SUBMISSION.md)." No reveal button, no regenerate button. This replaces Stitch's "Reveal once".
 - **Database:** Neon Postgres via `DATABASE_URL` in `.env`. Tests use a separate `TEST_DATABASE_URL` (a second Neon database or branch) and refuse to run against `DATABASE_URL`, because they drop and recreate tables.
@@ -56,7 +57,7 @@ Two ways, both mapping a workspace key to its workspace, both returning 401 for 
 - CSS: `npm install` once, then `npm run build:css` after changing templates. It builds `app/static/tailwind.css` from `tailwind.config.js` (Stitch tokens) and the built file is committed, so the deploy needs no Node. `app/static/htmx.min.js` is htmx 2.0.4.
 - Kept from the spec over Stitch: no "Log signal" button on Overview (signals come from Claude); no "Execution" links on Request detail (merge form instead); no "Last login" column in Settings (no such field); Push all lives on the Requests list (it acts on the filtered list).
 - Signal quotes are never editable in the app. Creating a task from a signal keeps the signal open and shows "Task created".
-- "Reset demo data" (admin, Settings) re-runs `scripts.seed.seed_from_env` for the demo workspace only and logs everyone out.
+- "Reset demo data" (admin, Settings) re-runs `scripts.seed.seed_from_env` for the demo workspace only (an empty start) and logs everyone out.
 
 ## Customer portal (Phase 4)
 
@@ -73,21 +74,27 @@ All plain code, SQL and templates. No AI.
 2. **Revenue weighting**: `accounts.arr` (whole units) and `workspaces.currency` (default INR). A request's ARR = sum of `arr` over the DISTINCT accounts in its evidence (`requests.arr_for`, SQL, never stored). get_board, find_requests, upsert_feature_request return `arr`; MCP `set_account_arr` logs activity. Requests list sorts by ARR by default (`?sort=accounts` option); Indian formatting via the `money` filter (₹42L, ₹1.2Cr). Overview card "ARR behind open requests" counts each account once. Admins edit ARR on Account detail. **The portal never shows ARR** (privacy test).
 3. **Server-side de-duplication** (pg_trgm, GIN trigram index on `feature_requests.title`): title score = greatest(similarity, word_similarity both ways). Creating a request when an OPEN request (not merged, not shipped/declined) scores >= 0.45 creates nothing and returns `possible_duplicates` (id, title, similarity, accounts, arr) plus "Add evidence to one of these with request_id, or call again with confirm_new=true if it's truly different." `find_requests` uses the same score (lists >= 0.25). Request detail shows a "Possible duplicates" box with "Merge into this request". Note: plain similarity() alone scores "Weekly Excel export" vs "Scheduled Excel export of expense reports" at 0.26, which is why word_similarity is included.
 4. **Shipped emails** (`app/services/outbox.py`): tables `account_contacts` (notify flag) and `outbox_emails` (unique request_id + contact_id + kind). When a request is planned or shipped, Request detail previews recipients (notify contacts on the request's evidence accounts), subject and body; only an admin's "Confirm and send" queues rows, then a FastAPI background task sends them with smtplib when SMTP_HOST/SMTP_FROM are set (sent / failed) or marks them logged (demo mode). Plain-text templates with placeholders and the footer "Sent with SignalDesk". Outbox page in the left menu; Settings shows "Live (SMTP)" or "Demo mode (logged only)". No MCP tool can trigger emails or change status.
-5. **Inbox queue** (`app/services/inbox.py`): table `inbox_items` (kind, title, body, status unprocessed | processed | ignored, processed_source_id, created_by). Ways in: Inbox page "Add to inbox" (paste, or upload .txt/.vtt/.md), `POST /inbound/<token>` (`app/routes/inbound.py`, JSON {from, subject, text, received_at}, token hashed in `workspaces.inbound_token_hash` from `DEMO_INBOUND_TOKEN`, 401 for a bad token, 200 KB cap, account matched by sender domain within the workspace only), and 2 seeded items. MCP: `get_inbox`, `log_source(inbox_item_id=...)` (body defaults to the item's text; marks it processed and links the source), `ignore_inbox_item`. Left menu shows the unprocessed count.
+5. **Inbox queue** (`app/services/inbox.py`): table `inbox_items` (kind, title, body, status unprocessed | processed | ignored, processed_source_id, created_by). Ways in: Inbox page "Add to inbox" (paste, or upload .txt/.vtt/.md), `POST /inbound/<token>` (`app/routes/inbound.py`, JSON {from, subject, text, received_at}, token hashed in `workspaces.inbound_token_hash` from `DEMO_INBOUND_TOKEN`, 401 for a bad token, 200 KB cap, account matched by sender domain within the workspace only), and 2 items in the test sample data. MCP: `get_inbox`, `log_source(inbox_item_id=...)` (body defaults to the item's text; marks it processed and links the source), `ignore_inbox_item`. Left menu shows the unprocessed count.
 
 ## Follow-up features (migrations 0004 and 0005)
 
 All plain code, SQL, dates and templates. No AI. Details in the spec ("Waiting on us, Monday digest and Try it in Claude").
 
-1. **Waiting on us** (`app/services/waiting.py`): per (account, request) pair on planned / building requests, days since the latest delivered outbox email to that account's contacts, else `feature_requests.status_changed_at`. `STALE_AFTER_DAYS` env (default 30). Overview card, Requests tab `?status=waiting` with "Send update" (`/app/requests/{id}?email=update`, a repeatable `update` email kind), MCP `list_waiting`, `get_board` includes `waiting`. Seed: GL codes planned 34 days ago. Never in the portal.
+1. **Waiting on us** (`app/services/waiting.py`): per (account, request) pair on planned / building requests, days since the latest delivered outbox email to that account's contacts, else `feature_requests.status_changed_at`. `STALE_AFTER_DAYS` env (default 30). Overview card, Requests tab `?status=waiting` with "Send update" (`/app/requests/{id}?email=update`, a repeatable `update` email kind), MCP `list_waiting`, `get_board` includes `waiting`. Test sample data: GL codes planned 34 days ago (the empty live demo shows none until 30 days pass). Never in the portal.
 2. **Monday digest** (`app/services/digest.py`, `app/routes/cron.py`): last 7 days in plain text, `/app/digest` with admin "Send now", `POST /cron/digest/<inbound token>`, `.github/workflows/monday-digest.yml` (03:30 UTC Mondays, `SIGNALDESK_URL` var + `DIGEST_CRON_TOKEN` secret = DEMO_INBOUND_TOKEN). Outbox kind `digest` (no request/contact), one per person per week via `digest_week`. MCP `get_digest`. Overview card "ARR at risk".
 3. **Try it in Claude** (`team/partials/try_claude.html`): Overview panel for admins, 4 prompts with copy buttons, `/samples.zip`. Dismiss = activity row `dismiss_try_in_claude` (Reset demo data brings it back).
 
 ## Cross-account search (migration 0006)
 
-`search_signals` (`app/services/search.py`): read-only MCP tool for "Which enterprise accounts mentioned API latency or stalled onboarding in the last 30 days?". Terms match at word starts (Postgres `\m`, case-insensitive) in title, summary, quote or category; filters: types, categories, segment, account_id, since_days (on `sources.occurred_at`). Returns accounts (highest ARR first) and signals with exact quote, quote_status, said_on, `quote_timestamp` and a highlighted-source link. `signals.quote_timestamp` is the last line-start time before the quote (call, transcript, chat only), set by log_signal / update_signal_quote and backfilled by the migration. `accounts.segment` is the size tier (seed: Zippy, Kestrel, Deskhive = Enterprise; Lumen, Tunebox = Mid-market). `upsert_account` fills a missing segment, never overwrites one. Tests: `tests/test_feature9_search.py`.
+`search_signals` (`app/services/search.py`): read-only MCP tool for "Which enterprise accounts mentioned API latency or stalled onboarding in the last 30 days?". Terms match at word starts (Postgres `\m`, case-insensitive) in title, summary, quote or category; filters: types, categories, segment, account_id, since_days (on `sources.occurred_at`). Returns accounts (highest ARR first) and signals with exact quote, quote_status, said_on, `quote_timestamp` and a highlighted-source link. `signals.quote_timestamp` is the last line-start time before the quote (call, transcript, chat only), set by log_signal / update_signal_quote and backfilled by the migration. `accounts.segment` is the size tier, set by Claude via `upsert_account` (test sample data: Zippy, Kestrel, Deskhive = Enterprise; Lumen, Tunebox = Mid-market). `upsert_account` fills a missing segment, never overwrites one. Tests: `tests/test_feature9_search.py`.
 
-MCP now has **17 tools** (the list lives in `tests/conftest.py` `MCP_TOOLS`).
+## Empty start and customer contacts
+
+- **The live demo starts empty.** `scripts.seed.seed_from_env` (used by `python -m scripts.seed`, Render's `--if-empty` start and Settings → Reset demo data) builds only the workspace, admin + member logins, the 6 categories, the connector key and inbound token. Claude creates accounts, signals, requests, people and contacts from what it is given. An admin adds customer logins in Settings once the account exists; ARR comes from `set_account_arr` or the Account page.
+- **Sample data is for tests only:** `seed(sample_data=True)` (the default when tests call `seed()`) builds the 5 accounts, signals, requests, people, contacts and inbox items. It never appears in the live app.
+- **Contacts** (`app/services/contacts.py`): MCP `add_contact(account_id, name, contact_email)` (named `contact_email` because no tool may take an `email` argument) and the admin-only Contacts card on Account detail (add, emails on/off). One per account + lower(email). No delete: `outbox_emails.contact_id` cascades, so deleting would erase email history and the Waiting-on-us clock. Adding a contact sends nothing. Tests: `tests/test_feature10_empty_start.py`.
+
+MCP now has **18 tools** (the list lives in `tests/conftest.py` `MCP_TOOLS`).
 
 ## Public website
 
@@ -105,10 +112,9 @@ Per-workspace table `signal_categories` (name, applies_to opportunity|risk|both,
 
 Workspace **Northwind Spend**: a fictional spend-management platform (corporate cards, expense reports, vendor payments) for Indian companies. See `scripts/seed.py` and the spec's "Demo data and flow".
 
-- Accounts (exactly 5, all fictional): Zippy Rides, Kestrel Health, Lumen Jewels, Tunebox Audio, Deskhive Coworking.
-- Logins: `admin@northwind.demo` (admin), `liam@northwind.demo` (member), `ops@zippyrides.demo` (customer, Zippy Rides). Passwords come from `DEMO_ADMIN_PASSWORD` / `DEMO_CUSTOMER_PASSWORD`.
+- The live demo starts empty (see "Empty start" above). Team logins: `admin@northwind.demo` (admin), `liam@northwind.demo` (member), password from `DEMO_ADMIN_PASSWORD`. Customer logins are added by an admin after Claude creates the account (e.g. `ops@zippyrides.demo` for Zippy Rides).
 - Categories (active): expansion, upsell, contract, integration (opportunity); competitor, adoption (risk).
-- Seeded requests: "Auto-map GL codes on card spends" (Zippy Rides + Deskhive, planned, visible) and "Slack alerts for declined cards" (Tunebox, new, hidden). The Excel export request is never seeded; Claude creates it live from the three samples.
+- Test-only sample data: 5 fictional accounts (Zippy Rides, Kestrel Health, Lumen Jewels, Tunebox Audio, Deskhive Coworking), requests "Auto-map GL codes on card spends" (Zippy Rides + Deskhive, planned, visible) and "Slack alerts for declined cards" (Tunebox, new, hidden), and the `ops@zippyrides.demo` customer login. The Excel export request is never seeded; Claude creates it from the three samples.
 - Only `.demo` emails, never real company names. The portal header shows the customer's account name.
 - Old theme names (Northwind Analytics and its accounts) must not reappear anywhere.
 
@@ -130,7 +136,7 @@ app/
     signals.py  requests.py  accounts.py  tasks.py  activity.py
     categories.py  users.py  workspace.py
     quotes.py  outbox.py  inbox.py      # quote checks, customer emails, inbox queue
-    search.py                           # search_signals across accounts
+    search.py  contacts.py              # search_signals; customer contacts
   mcp_server.py      # MCP tool definitions; calls services/, never the DB directly
   auth.py            # login, roles, workspace and account scoping
   routes/

@@ -1,8 +1,17 @@
 """Seed the Northwind Spend demo workspace (docs/SPEC.md "Seed data").
 
 Northwind Spend is a fictional spend-management platform (corporate cards,
-expense reports, vendor payments) for Indian companies. All accounts, people
-and emails are made up and use .demo domains.
+expense reports, vendor payments) for Indian companies.
+
+Two modes:
+- Empty (the live demo: `python -m scripts.seed`, Render's start command and
+  Settings > Reset demo data): the workspace, the admin and member logins,
+  the signal categories, the connector key and the inbound token. No
+  accounts, signals, requests, inbox items, people or contacts: Claude
+  creates those from the calls, transcripts and emails it is given.
+- Sample data (automated tests only, seed(sample_data=True)): five fictional
+  accounts with signals, requests, people, contacts and inbox items, all on
+  .demo domains.
 
 Safe to run any number of times: it deletes the demo workspace (every row
 cascades from workspace_id) and builds it again. The Settings page's
@@ -11,9 +20,9 @@ cascades from workspace_id) and builds it again. The Settings page's
 Run:  python -m scripts.seed
 
 Secrets:
-- DEMO_WORKSPACE_KEY, DEMO_INBOUND_TOKEN, DEMO_ADMIN_PASSWORD and
-  DEMO_CUSTOMER_PASSWORD are read from env. Any that are unset are generated
-  and printed once.
+- DEMO_WORKSPACE_KEY, DEMO_INBOUND_TOKEN and DEMO_ADMIN_PASSWORD are read
+  from env. Any that are unset are generated and printed once. (The sample
+  data's customer login takes its password from the caller; tests only.)
 - Only hashes of the workspace key and inbound token are stored.
 """
 
@@ -337,9 +346,8 @@ def create_accounts(session: Session, ws_id: int) -> dict[str, Account]:
     return accounts
 
 
-def create_users(
-    session: Session, ws_id: int, accounts: dict[str, Account], admin_pw: str, customer_pw: str
-) -> dict[str, User]:
+def create_team(session: Session, ws_id: int, admin_pw: str) -> dict[str, User]:
+    """The admin and member logins (both modes)."""
     team_hash = auth.hash_password(admin_pw)
     users = {
         "admin": User(workspace_id=ws_id, email=ADMIN_EMAIL, name="Maya Chen",
@@ -347,11 +355,21 @@ def create_users(
         # The member shares the team password so one secret covers the team logins.
         "member": User(workspace_id=ws_id, email=MEMBER_EMAIL, name="Liam Patel",
                        password_hash=team_hash, role="member"),
-        "customer": User(workspace_id=ws_id, email=CUSTOMER_EMAIL, name="Zippy Rides Finance",
-                         password_hash=auth.hash_password(customer_pw), role="customer",
-                         account_id=accounts[CUSTOMER_ACCOUNT].id),
     }
     session.add_all(users.values())
+    session.flush()
+    return users
+
+
+def create_users(
+    session: Session, ws_id: int, accounts: dict[str, Account], admin_pw: str, customer_pw: str
+) -> dict[str, User]:
+    """Sample data: the team logins plus a customer login on Zippy Rides."""
+    users = create_team(session, ws_id, admin_pw)
+    users["customer"] = User(workspace_id=ws_id, email=CUSTOMER_EMAIL, name="Zippy Rides Finance",
+                             password_hash=auth.hash_password(customer_pw), role="customer",
+                             account_id=accounts[CUSTOMER_ACCOUNT].id)
+    session.add(users["customer"])
     session.flush()
 
     # Give each account a team owner.
@@ -510,8 +528,10 @@ def create_people(session: Session, ws_id: int, accounts: dict[str, Account],
 
 
 def seed(session: Session, api_key: str | None = None, admin_password: str | None = None,
-         customer_password: str | None = None, inbound_token: str | None = None) -> SeedResult:
-    """Rebuild the demo workspace inside the given session. Caller commits."""
+         customer_password: str | None = None, inbound_token: str | None = None,
+         sample_data: bool = True) -> SeedResult:
+    """Rebuild the demo workspace inside the given session. Caller commits.
+    sample_data=False builds the empty workspace the live demo starts from."""
     generated_key = None if api_key else auth.new_api_key()
     generated_inbound = None if inbound_token else auth.new_api_key().replace("sd_", "in_")
     inbound_token = inbound_token or generated_inbound
@@ -523,6 +543,14 @@ def seed(session: Session, api_key: str | None = None, admin_password: str | Non
 
     clear_demo(session)
     ws = create_workspace(session, api_key, inbound_token)
+    if not sample_data:
+        create_team(session, ws.id, admin_password)
+        cats = create_categories(session, ws.id)
+        session.flush()
+        return SeedResult(workspace_id=ws.id, key_last4=ws.api_key_last4, generated_key=generated_key,
+                          generated_inbound_token=generated_inbound, generated_admin_password=generated_admin,
+                          counts={"accounts": 0, "categories": len(cats), "signals": 0, "requests": 0,
+                                  "inbox_items": 0})
     accounts = create_accounts(session, ws.id)
     create_users(session, ws.id, accounts, admin_password, customer_password)
     contacts = create_contacts(session, ws.id, accounts)
@@ -548,13 +576,15 @@ def seed(session: Session, api_key: str | None = None, admin_password: str | Non
 
 
 def seed_from_env(session: Session) -> SeedResult:
-    """Seed using DEMO_* env vars where set."""
+    """The live demo: an EMPTY workspace, using DEMO_* env vars where set.
+    Claude fills it from the calls and emails it is given; an admin adds
+    customer logins in Settings once Claude has created the account."""
     return seed(
         session,
         api_key=os.environ.get("DEMO_WORKSPACE_KEY") or None,
         inbound_token=os.environ.get("DEMO_INBOUND_TOKEN") or None,
         admin_password=os.environ.get("DEMO_ADMIN_PASSWORD") or None,
-        customer_password=os.environ.get("DEMO_CUSTOMER_PASSWORD") or None,
+        sample_data=False,
     )
 
 
@@ -571,10 +601,9 @@ def print_result(result: SeedResult) -> None:
         print("Inbound token: from DEMO_INBOUND_TOKEN")
 
     admin_pw = result.generated_admin_password or "from DEMO_ADMIN_PASSWORD"
-    customer_pw = result.generated_customer_password or "from DEMO_CUSTOMER_PASSWORD"
     print(f"Team admin login:  {ADMIN_EMAIL} / {admin_pw}")
     print(f"Team member login: {MEMBER_EMAIL} / same password as admin")
-    print(f"Customer login:    {CUSTOMER_EMAIL} ({CUSTOMER_ACCOUNT}) / {customer_pw}")
+    print("Customer logins:   none yet. An admin adds them in Settings once Claude has created the account.")
 
 
 def demo_exists(session: Session) -> bool:

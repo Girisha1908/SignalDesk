@@ -394,10 +394,10 @@ def test_reset_demo(member, admin, demo):
     assert member.post("/app/x/reset-demo", headers=HX).status_code == 403
     resp = admin.post("/app/x/reset-demo", headers=HX)
     assert resp.status_code == 204 and resp.headers["HX-Redirect"] == "/app/login?reset=1"
-    # Back to the seed: no merged or extra requests, and the old session is gone.
+    # Back to an empty start: Claude fills it again; the old session is gone.
     titles = query(lambda s: sorted(s.scalars(select(FeatureRequest.title).where(
         FeatureRequest.workspace_id == northwind(s)))))
-    assert titles == ["Auto-map GL codes on card spends", "Slack alerts for declined cards"]
+    assert titles == []
     assert admin.get("/app").status_code == 303
 
 
@@ -405,11 +405,13 @@ def test_reset_demo(member, admin, demo):
 
 
 def test_person_name_matching_ignores_honorifics(demo):
-    from app.models import Account, Workspace
+    from app.models import Account
     session = db.new_session()
     try:
-        # Look the workspace up again: the reset test above rebuilt it with new ids.
-        demo = session.scalar(select(Workspace.id).where(Workspace.slug == "northwind"))
+        # The reset test above left an empty workspace, so seed the sample data
+        # again inside this session (rolled back at the end).
+        demo = seed_script.seed(session, api_key=KEY, admin_password=ADMIN[1],
+                                customer_password=CUSTOMER_PW).workspace_id
         kestrel = session.scalar(select(Account.id).where(Account.name == "Kestrel Health",
                                                           Account.workspace_id == demo))
         seeded = find_person(session, demo, kestrel, "Dr. Anil Rao")

@@ -10,14 +10,14 @@
 
 ## 2. Test login credentials
 
-Demo accounts only, in the made-up Northwind Spend workspace.
+Demo accounts only, in the made-up Northwind Spend workspace. **The workspace starts empty, like a real customer's:** there are no pre-filled customers. Claude creates every account, signal, request and contact from the conversations you give it.
 
 | Role | Where | Email | Password |
 | --- | --- | --- | --- |
 | Team admin | https://signaldesk-dam8.onrender.com/app/login | `admin@northwind.demo` | shared privately |
-| Customer (Zippy Rides) | https://signaldesk-dam8.onrender.com/portal/login | `ops@zippyrides.demo` | shared privately |
+| Customer | https://signaldesk-dam8.onrender.com/portal/login | you create it in **Settings → Customer logins** after Claude has created the account (step 8) | you choose it |
 
-To start from a clean demo at any time, open **Settings → Reset demo data** as the admin.
+To start from an empty workspace at any time, open **Settings → Reset demo data** as the admin.
 
 ## 3. MCP server link
 
@@ -35,23 +35,25 @@ Both URLs reach the same demo workspace. An unknown key gets HTTP 401.
 3. In a new chat, turn the SignalDesk connector on (the tools menu under the message box).
 4. Log in to the team app as the admin. The **Try it in Claude** panel on Overview has the four test prompts with copy buttons and a **Download sample files** link. Paste the contents of [`samples/call_note.txt`](samples/call_note.txt) into Claude and say:
    **"Log the signals from this in SignalDesk"**.
-   Claude calls `whoami`, `log_source`, `log_signal`, `find_requests` and `upsert_feature_request`, and replies with links into the app.
+   Claude creates the Zippy Rides account (`upsert_account`), then calls `log_source`, `log_signal`, `find_requests` and `upsert_feature_request`, and replies with links into the app.
 5. See the result in the app (log in as the team admin):
    - **Requests:** the new "Scheduled Excel export…" request with its account, mentions and ARR.
    - **The request itself:** open it to see the quote with **✓ Quote verified**, and click *View source* to see the quote highlighted in the call note.
    - **Signals:** the new opportunity (two new city teams).
    - **Activity:** one line per tool Claude called.
 6. Optional, to see the other features:
-   - Paste `samples/transcript.txt` and `samples/email.txt` the same way. They add evidence to the same request instead of creating duplicates (3 accounts, ₹51L ARR).
-   - Say **"Process my SignalDesk inbox"**. The seeded Tunebox call adds a 4th account.
+   - Paste `samples/transcript.txt` and `samples/email.txt` the same way. Claude creates Kestrel Health and Lumen Jewels, and their asks add evidence to the same request instead of creating duplicates (3 accounts). From the email's From line Claude also saves Priya Nair as a contact (`add_contact`).
+   - Revenue: type each account's ARR on its Account page, or paste a note that states a contract value ("Our contract is ₹24 lakh a year"); Requests then sorts by ARR.
+   - Queue another call or email in **Inbox → Add to inbox**, then say **"Process my SignalDesk inbox"**.
+   - Ask **"Which enterprise accounts mentioned stalled onboarding in the last 30 days? Show the quotes."** Claude calls `search_signals` and answers with exact quotes, dates and call timestamps.
 7. Tell the customers by email:
    - On the request page, set **Status** to *Planned* or *Shipped* and write a **Note for customers** (it goes into the email).
-   - The **Email customers** box previews one email for each contact at every account that asked (here Zippy Rides, Kestrel Health and Lumen Jewels), with the subject and body. Nothing is sent until an admin clicks **Confirm and send**. Claude cannot send emails.
+   - The **Email customers** box previews one email for each contact at every account that asked, with the subject and body. Contacts come from Claude (Priya Nair here) or the **Contacts** card on each Account page, where an admin can add one or switch their emails off. Nothing is sent until an admin clicks **Confirm and send**. Claude cannot send emails.
    - Open the **Outbox** to see each email and its status. On the demo, emails are logged there instead of being delivered; with SMTP settings they are sent for real. Nobody gets the same email twice.
-8. Check **Waiting on us** (best right after **Reset demo data**):
-   - Ask Claude **"Which customers are waiting on us for an update?"** It calls `list_waiting` and lists Zippy Rides and Deskhive Coworking, 34 days without an update on "Auto-map GL codes on card spends" (planned).
-   - In the app, the Overview card **Customers waiting** shows 2 and the ARR involved (₹33L). Open **Requests → Waiting on us**, click **Send update**, check the preview and click **Confirm and send**. The pairs leave the list, and the emails show in the Outbox.
-   - The customer portal shows nothing about days waiting.
+8. Check the **customer portal**:
+   - In **Settings → Customer logins**, create a login for Zippy Rides (e.g. `ops@zippyrides.demo`, a password of your choice).
+   - On the Excel request, switch **Visible in portal** on. In an incognito window, log in at the portal: Zippy Rides sees the request title, status and note, with no ARR, no quotes and nothing about other accounts.
+   - **Waiting on us** lists customers on planned or building requests with no update for 30 days, so it stays empty on a fresh workspace. Ask Claude **"Which customers are waiting on us for an update?"** to see `list_waiting` answer.
 9. Check the **Monday digest**:
    - Ask Claude **"What happened this week?"** It calls `get_digest`: new requests, new risks, ARR at risk, top 3 requests by ARR and who is waiting.
    - In the app, open **Monday digest**, click **Send now**, then open the **Outbox**: one digest each for the admin and the member. Clicking again the same week sends nothing new. A GitHub Actions workflow sends it every Monday at 9:00 IST.

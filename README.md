@@ -38,15 +38,15 @@ The workspace key and the demo passwords are in the submission, not in this publ
 
 ## Demo logins
 
-The live app runs a made-up company, **Northwind Spend**, a spend-management platform (corporate cards, expense reports, vendor payments) with five fictional customers: Zippy Rides, Kestrel Health, Lumen Jewels, Tunebox Audio and Deskhive Coworking.
+The live app runs a made-up company, **Northwind Spend**, a spend-management platform (corporate cards, expense reports, vendor payments). **It starts empty, like a real workspace:** Claude creates each customer account, signal, request and contact from the calls, transcripts and emails you give it.
 
 | Role | Log in at | Email | What they can do |
 | --- | --- | --- | --- |
 | Team admin | `/app/login` | `admin@northwind.demo` | Everything, including portal visibility, customer emails, customer logins and resetting the demo |
 | Team member | `/app/login` | `liam@northwind.demo` | Edit signals, requests and tasks |
-| Customer (Zippy Rides) | `/portal/login` | `ops@zippyrides.demo` | See Zippy Rides' visible requests only |
+| Customer | `/portal/login` | added by the admin in **Settings > Customer logins** once Claude has created the account (e.g. `ops@zippyrides.demo` for Zippy Rides) | See their own account's visible requests only |
 
-To start again from a clean demo, log in as the admin and open **Settings > Demo data > Reset demo data**.
+To start again from an empty workspace, log in as the admin and open **Settings > Demo data > Reset demo data**. Everyone is logged out and all customers, signals, requests and customer logins are removed.
 
 ## Connect Claude
 
@@ -66,17 +66,17 @@ claude mcp add --scope user --transport http signaldesk https://signaldesk-dam8.
 claude mcp list
 ```
 
-Start a new session and type `/mcp` to see the 17 SignalDesk tools.
+Start a new session and type `/mcp` to see the 18 SignalDesk tools.
 
 ## Try it in five minutes
 
 The [samples](samples/) folder holds three conversations from three different customers. Each asks for the same report in different words. Admins can also download them from the Overview page.
 
-1. **Log a call.** Paste [`samples/call_note.txt`](samples/call_note.txt) into Claude and say "Log the signals from this in SignalDesk." Claude saves the call note, logs each signal with the customer's exact words, and replies with links into the app.
+1. **Log a call.** Paste [`samples/call_note.txt`](samples/call_note.txt) into Claude and say "Log the signals from this in SignalDesk." Claude creates the Zippy Rides account, saves the call note, logs each signal with the customer's exact words, and replies with links into the app.
 2. **Check the evidence.** In the team app, open **Requests > Scheduled Excel export of expense reports**. The quote is marked *Quote verified*. Click **View source** to see it highlighted in the call note.
-3. **Watch duplicates merge.** Paste [`samples/transcript.txt`](samples/transcript.txt) and [`samples/email.txt`](samples/email.txt) the same way. They add evidence to the same request instead of creating new ones: 3 accounts and ₹51L of yearly revenue.
-4. **Process the inbox.** Say "Process my SignalDesk inbox." A queued Tunebox Audio call adds a fourth account.
-5. **Email the customers.** On the request, set **Status** to *Planned* or *Shipped* and write a **Note for customers**. The **Email customers** box previews one email per contact at every account that asked (Zippy Rides, Kestrel Health, Lumen Jewels). Nothing is sent until an admin clicks **Confirm and send**; Claude cannot send email.
+3. **Watch duplicates merge.** Paste [`samples/transcript.txt`](samples/transcript.txt) and [`samples/email.txt`](samples/email.txt) the same way. Claude creates Kestrel Health and Lumen Jewels, and their requests add evidence to the same one instead of creating new ones: 3 accounts. From the email's From line it also saves Priya Nair as a Lumen Jewels contact. Type each account's yearly revenue on its Account page (or paste a note that states the contract value) to rank requests by revenue.
+4. **Process the inbox.** Queue another call or email in **Inbox > Add to inbox**, then say "Process my SignalDesk inbox."
+5. **Email the customers.** On the request, set **Status** to *Planned* or *Shipped* and write a **Note for customers**. The **Email customers** box previews one email per contact at every account that asked. Contacts come from Claude (an email's sender) or from the **Contacts** card on the Account page. Nothing is sent until an admin clicks **Confirm and send**; Claude cannot send email.
 6. **Check the Outbox.** Every email is listed with its status. On the demo they are logged instead of delivered; add SMTP settings to send them for real. Nobody gets the same email twice.
 
 ## Using your own transcripts
@@ -115,7 +115,7 @@ If the customer isn't one of the existing accounts, Claude creates it. A single 
 | Requests | All requests with revenue, accounts, mentions, status and a portal switch; tabs by status, including *Waiting on us* |
 | Request detail | Description and impact, every quote with its source, the Claude summary, possible duplicates with a merge button, and the customer email preview |
 | Signals | Opportunities and risks with their category, quote check and a one-click task |
-| Accounts | Each customer with its revenue, people, signals, requests and sources |
+| Accounts | Each customer with its revenue, people, contacts, signals, requests and sources |
 | Action Centre | Tasks with owner and due date |
 | Monday digest | The weekly summary, sent to the team every Monday at 9:00 IST |
 | Outbox | Every customer and digest email with its status |
@@ -169,6 +169,7 @@ SignalDesk tracks how long each customer on a planned or building request has go
 | `list_waiting` | Customers waiting on planned or building requests |
 | `get_digest` | This week's digest |
 | `search_signals` | Search signals across accounts by words, segment, type, category and date, with exact quotes and in-call timestamps |
+| `add_contact` | Save a customer contact from an email's sender, for planned / shipped emails |
 
 Every tool returns compact JSON with an `app_url` so Claude can link straight into the app, and every write appears in Activity.
 
@@ -206,7 +207,7 @@ MCP tools and web routes both call `app/services/`, so Claude and people go thro
 ```
 app/
   main.py          entry point: /mcp dispatch, routers, sessions
-  mcp_server.py    the 17 MCP tools and Claude's instructions
+  mcp_server.py    the 18 MCP tools and Claude's instructions
   services/        signals, requests, accounts, tasks, activity, categories, users,
                    workspace, quotes, outbox, inbox, waiting, digest
   routes/          site, team, htmx, portal, inbound, cron
@@ -238,7 +239,7 @@ Fill in `.env`:
 | `SECRET_KEY` | 32 or more random characters, for session cookies |
 | `BASE_URL` | Where the app runs, for example `http://127.0.0.1:8010` |
 | `DEMO_WORKSPACE_KEY`, `DEMO_INBOUND_TOKEN` | The MCP key and inbound token (only their hashes are stored) |
-| `DEMO_ADMIN_PASSWORD`, `DEMO_CUSTOMER_PASSWORD` | Demo login passwords |
+| `DEMO_ADMIN_PASSWORD` | Team login password (admin and member) |
 | `STALE_AFTER_DAYS` | Optional. Days before a customer counts as waiting (default 30) |
 | `SMTP_HOST`, `SMTP_PORT`, `SMTP_USER`, `SMTP_PASSWORD`, `SMTP_FROM` | Optional. Without them emails are logged only |
 
