@@ -83,7 +83,11 @@ All plain code, SQL, dates and templates. No AI. Details in the spec ("Waiting o
 2. **Monday digest** (`app/services/digest.py`, `app/routes/cron.py`): last 7 days in plain text, `/app/digest` with admin "Send now", `POST /cron/digest/<inbound token>`, `.github/workflows/monday-digest.yml` (03:30 UTC Mondays, `SIGNALDESK_URL` var + `DIGEST_CRON_TOKEN` secret = DEMO_INBOUND_TOKEN). Outbox kind `digest` (no request/contact), one per person per week via `digest_week`. MCP `get_digest`. Overview card "ARR at risk".
 3. **Try it in Claude** (`team/partials/try_claude.html`): Overview panel for admins, 4 prompts with copy buttons, `/samples.zip`. Dismiss = activity row `dismiss_try_in_claude` (Reset demo data brings it back).
 
-MCP now has **16 tools** (the list lives in `tests/conftest.py` `MCP_TOOLS`).
+## Cross-account search (migration 0006)
+
+`search_signals` (`app/services/search.py`): read-only MCP tool for "Which enterprise accounts mentioned API latency or stalled onboarding in the last 30 days?". Terms match at word starts (Postgres `\m`, case-insensitive) in title, summary, quote or category; filters: types, categories, segment, account_id, since_days (on `sources.occurred_at`). Returns accounts (highest ARR first) and signals with exact quote, quote_status, said_on, `quote_timestamp` and a highlighted-source link. `signals.quote_timestamp` is the last line-start time before the quote (call, transcript, chat only), set by log_signal / update_signal_quote and backfilled by the migration. `accounts.segment` is the size tier (seed: Zippy, Kestrel, Deskhive = Enterprise; Lumen, Tunebox = Mid-market). `upsert_account` fills a missing segment, never overwrites one. Tests: `tests/test_feature9_search.py`.
+
+MCP now has **17 tools** (the list lives in `tests/conftest.py` `MCP_TOOLS`).
 
 ## Public website
 
@@ -126,6 +130,7 @@ app/
     signals.py  requests.py  accounts.py  tasks.py  activity.py
     categories.py  users.py  workspace.py
     quotes.py  outbox.py  inbox.py      # quote checks, customer emails, inbox queue
+    search.py                           # search_signals across accounts
   mcp_server.py      # MCP tool definitions; calls services/, never the DB directly
   auth.py            # login, roles, workspace and account scoping
   routes/

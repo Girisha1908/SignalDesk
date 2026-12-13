@@ -209,6 +209,9 @@ class Signal(Base):
     # Was the quote found in the source body? (app/services/quotes.py)
     quote_status: Mapped[str] = mapped_column(String(20), default="not_found", server_default="not_found")
     quote_score: Mapped[float] = mapped_column(Float, default=0.0, server_default="0")
+    # Where in the call the quote was said, e.g. "00:00:40": the nearest
+    # line-start time before the quote in a call, transcript or chat body.
+    quote_timestamp: Mapped[str | None] = mapped_column(String(12), nullable=True)
     priority: Mapped[str] = mapped_column(String(10), default="medium")
     tag: Mapped[str] = mapped_column(String(1), default="V")
     status: Mapped[str] = mapped_column(String(20), default="open")

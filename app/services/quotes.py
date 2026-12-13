@@ -12,6 +12,7 @@ Normalising keeps a map back to the original characters, so the app can
 highlight the matching span in the source.
 """
 
+import re
 import string
 from dataclasses import dataclass
 from difflib import SequenceMatcher
@@ -138,3 +139,29 @@ def check(quote: str, body: str | None) -> QuoteCheck:
         end = min(start + len(q), len(norm_body)) - 1
         return QuoteCheck("close_match", score, index[start], index[end] + 1)
     return QuoteCheck("not_found", score, None, None)
+
+
+# ---- In-call timestamps -----------------------------------------------------
+
+# A time at the start of a line: "[00:00:40] Anil: ...", "(12:31) ...",
+# "00:01:05.000 --> 00:01:09.000" (VTT cue) or "10:42 Kabir: ...".
+LINE_TIME = re.compile(r"^[ \t]*[\[(]?(\d{1,2}:\d{2}(?::\d{2})?)(?:[.,]\d+)?[\])]?", re.MULTILINE)
+TIMED_KINDS = ("call", "transcript", "chat")  # emails and other notes have no in-call times
+
+
+def timestamp_before(body: str | None, start: int | None) -> str | None:
+    """The last line-start time at or before character `start` of the body,
+    so a quote can be cited as "said at 00:00:40". None if there is none."""
+    if not body or start is None:
+        return None
+    found = None
+    for match in LINE_TIME.finditer(body, 0, start + 1):
+        found = match.group(1)
+    return found
+
+
+def quote_timestamp(kind: str, body: str | None, result: QuoteCheck) -> str | None:
+    """Timestamp for a checked quote, only for sources that are spoken or chat."""
+    if kind not in TIMED_KINDS:
+        return None
+    return timestamp_before(body, result.start)

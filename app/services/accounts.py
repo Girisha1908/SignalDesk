@@ -42,16 +42,24 @@ def find_match(session: Session, workspace_id: int, name: str, domain: str | Non
 def upsert_account(session: Session, workspace_id: int, actor: str, name: str,
                    domain: str | None = None, segment: str | None = None,
                    action: str = "upsert_account") -> tuple[Account, bool]:
-    """Return (account, created). Matches on name or domain before creating."""
+    """Return (account, created). Matches on name or domain before creating.
+    A matched account with no segment gets the one passed in; an existing
+    segment is never overwritten."""
     if not name or not name.strip():
         raise ServiceError("Account name is required.")
     domain = clean_domain(domain)
+    segment = (segment or "").strip() or None
     existing = find_match(session, workspace_id, name, domain)
     if existing:
+        if segment and not existing.segment:
+            existing.segment = segment
+            session.flush()
+            activity.record(session, workspace_id, actor, action, "account", existing.id,
+                            {"name": existing.name, "segment": segment})
         return existing, False
 
     acc = Account(workspace_id=workspace_id, name=name.strip(), domain=domain,
-                  segment=(segment or "").strip() or None)
+                  segment=segment)
     session.add(acc)
     session.flush()
     activity.record(session, workspace_id, actor, action, "account", acc.id, {"name": acc.name})

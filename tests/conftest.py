@@ -14,6 +14,7 @@ MCP_TOOLS = {
     "whoami", "list_accounts", "upsert_account", "log_source", "log_signal", "find_requests",
     "upsert_feature_request", "add_person_fact", "create_task", "get_board",
     "update_signal_quote", "set_account_arr", "get_inbox", "ignore_inbox_item", "list_waiting", "get_digest",
+    "search_signals",
 }
 
 

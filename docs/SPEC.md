@@ -65,7 +65,7 @@ Build one demo workspace with team and customer logins, the MCP server, six team
 | In the MVP | Out (pitch it as later) |
 | --- | --- |
 | One seeded workspace, many accounts | Self-serve signup and billing |
-| MCP server with 16 tools | HubSpot or Salesforce sync |
+| MCP server with 17 tools | HubSpot or Salesforce sync |
 | Team screens: Overview, Requests, Request detail, Signals (opportunities and risks), Accounts, Account detail with People, Action Centre, Activity, Settings | Slack alerts |
 | Customer portal with login | Email notifications beyond planned / shipped / update and the Monday digest |
 | Edit, merge, dismiss, create task, portal switch, Push all to portal | Customer voting and comments |
@@ -156,9 +156,9 @@ Every table has `workspace_id`, and every query filters by it. A signal always p
 | --- | --- | --- |
 | `workspaces` | id, name, slug, api\_key\_hash, api\_key\_last4, currency (default `INR`), inbound\_token\_hash, created\_at | One per customer company. Only hashes of the API key and inbound token are stored |
 | `users` | id, workspace\_id, email, name, password\_hash, role (`admin`, `member`, `customer`), account\_id | `account_id` is set only for `customer` users |
-| `accounts` | id, workspace\_id, name, domain, segment, arr, owner\_user\_id, created\_at | A customer company of the workspace. `arr` is yearly revenue in the workspace currency |
+| `accounts` | id, workspace\_id, name, domain, segment, arr, owner\_user\_id, created\_at | A customer company of the workspace. `segment` is the size tier (e.g. Enterprise, Mid-market, SMB). `arr` is yearly revenue in the workspace currency |
 | `sources` | id, workspace\_id, account\_id, kind (`call`, `transcript`, `email`, `chat`, `other`), title, occurred\_at, url, body, body\_hash | Where a quote came from. `body` is the full text (max 200 KB) that quotes are checked against |
-| `signals` | id, workspace\_id, account\_id, source\_id, type (`request`, `opportunity`, `risk`), title, summary, quote, priority (`high`, `medium`, `low`), tag (`V`, `A`, `C`), status (`open`, `actioned`, `dismissed`), category\_id, quote\_status (`verified`, `close_match`, `not_found`), quote\_score (0 to 1), created\_by (`claude` or user id), created\_at | `quote` must be verbatim from the source; `quote_status` records whether it was found there |
+| `signals` | id, workspace\_id, account\_id, source\_id, type (`request`, `opportunity`, `risk`), title, summary, quote, priority (`high`, `medium`, `low`), tag (`V`, `A`, `C`), status (`open`, `actioned`, `dismissed`), category\_id, quote\_status (`verified`, `close_match`, `not_found`), quote\_score (0 to 1), quote\_timestamp, created\_by (`claude` or user id), created\_at | `quote` must be verbatim from the source; `quote_status` records whether it was found there. `quote_timestamp` (e.g. `00:00:40`) is the last line-start time at or before the matched quote, for call, transcript and chat sources only (`[00:00:40] Anil:`, a VTT cue, `10:42 Kabir:`); null otherwise |
 | `feature_requests` | id, workspace\_id, title, description, why\_needed, urgency, classification (`blocker`, `scale_blocker`, `nice_to_have`), impact\_type, status (`new`, `planned`, `building`, `shipped`, `declined`), claude\_summary, portal\_visible, portal\_title, portal\_note, first\_mentioned\_at, status\_changed\_at, merged\_into\_id | `portal_*` fields are what customers see. `status_changed_at` is set whenever a person changes status |
 | `request_evidence` | request\_id, signal\_id | Many-to-many. Accounts and mention counts come from here |
 | `people` | id, workspace\_id, account\_id, name, title, deal\_role (`decides`, `pays`, `uses`, `blocks`, `unknown`) | Stakeholders |
@@ -176,13 +176,13 @@ The `pg_trgm` extension is enabled with a GIN trigram index on `feature_requests
 
 ## Architecture: MCP tools
 
-Sixteen tools. Claude can read and write signals, requests, people facts, tasks, account ARR and the inbox, and read the waiting list and the weekly digest. It can never change portal visibility, request status, logins or keys, approve categories, or send emails: those stay with people.
+Seventeen tools. Claude can read and write signals, requests, people facts, tasks, account ARR and the inbox, and read the waiting list, the weekly digest and a search over signals. It can never change portal visibility, request status, logins or keys, approve categories, or send emails: those stay with people.
 
 | Tool | Inputs | Returns | Rules |
 | --- | --- | --- | --- |
 | `whoami` | none | Workspace name, currency, account count, open counts, unprocessed inbox count, active categories with applies\_to, the logging rules below | Claude calls this first |
-| `list_accounts` | query (optional) | id, name, domain, arr | Match before creating |
-| `upsert_account` | name, domain, segment | account id | Returns the existing id if the name or domain matches |
+| `list_accounts` | query (optional) | id, name, domain, segment, arr | Match before creating |
+| `upsert_account` | name, domain, segment | account id, segment | Returns the existing id if the name or domain matches. Fills in the segment only if the account has none; never overwrites one |
 | `log_source` | account\_id, kind, title, body, occurred\_at, url, inbox\_item\_id (optional) | source id | Call once per call note, transcript or email. `body` is the full text (max 200 KB). With `inbox_item_id` the body defaults to the item's text and the item is marked processed |
 | `log_signal` | account\_id, source\_id, type, title, quote, summary, priority, tag, category or suggested\_category | signal id, app link, quote\_status and quote\_score, and for type `request` up to 5 similar existing requests | Refuses an empty quote or a missing source. Checks the quote against the source body; `not_found` is saved but flagged with "Quote not found in source. Copy the customer's exact words from the source and update the signal." |
 | `update_signal_quote` | signal\_id, quote | quote\_status, quote\_score | Replaces the quote and checks it again |
@@ -193,6 +193,7 @@ Sixteen tools. Claude can read and write signals, requests, people facts, tasks,
 | `get_board` | account\_id (optional) | Top requests (with arr), open opportunities and risks, open tasks, waiting items | Lets Claude say "this is the 5th account asking" |
 | `list_waiting` | min\_days (default 30) | Waiting (account, request) pairs: account, request, status, days, arr, last\_update, app\_url; plus count and arr (each account once) | Read only. For "Which customers are waiting on us for an update?" The app\_url opens the update email preview; a person sends it |
 | `get_digest` | none | This week's digest: new requests with arr, new risks, arr\_at\_risk, top 3 requests by arr, waiting list, and the plain text | Read only. For "What happened this week?" |
+| `search_signals` | terms, types, categories, segment, account\_id, since\_days (default 30, max 365), limit (default 50, max 200) | accounts (id, name, segment, arr, signal count, latest date; highest arr first) and signals (type, title, category, status, account, exact quote, quote\_status, said\_on, timestamp, source, app\_url to the highlighted source), count, more | Read only. For "Which enterprise accounts mentioned API latency or stalled onboarding in the last 30 days?" Each term matches at the start of a word (Postgres `\m`, case-insensitive) in title, summary, quote or category name; any term matches. No terms = every signal in the window, for Claude to judge by meaning. The window is on the source's occurred\_at. Dismissed signals are left out; an unknown category or type is refused. Code in `app/services/search.py` |
 | `set_account_arr` | account\_id, arr | account with arr | When a source states a contract value; logged in activity |
 | `get_inbox` | limit (default 10) | Unprocessed items: id, kind, title, account (if known), body | For "process my inbox" |
 | `ignore_inbox_item` | inbox\_item\_id, reason | status | For items with no customer signal |
@@ -214,6 +215,7 @@ You are logging customer signals into SignalDesk.
 9. When the user says "process my inbox", call get_inbox, then for each item call log_source with its inbox_item_id (the body comes from the item), log the signals as usual, and ignore_inbox_item anything that holds no customer signal.
 10. When the user asks "what happened this week?", call get_digest.
 11. When the user asks who is waiting on us for an update, call list_waiting. You cannot email customers; point the user to the app_url, where a person sends the update.
+12. When the user asks which accounts mentioned something (for example "Which enterprise accounts mentioned API latency or stalled onboarding in the last 30 days?"), call search_signals with the key words and close synonyms as terms, plus segment and since_days. If it finds little, call it again without terms and judge by meaning. Answer with each account's exact quotes, the date and the timestamp when there is one, and the app links. Never invent a quote.
 ```
 
 ## Architecture: auth, privacy and portal rules
@@ -374,7 +376,7 @@ The demo workspace is Northwind Spend, a made-up spend-management platform (corp
 | Item | Values |
 | --- | --- |
 | Workspace | Northwind Spend |
-| Accounts | Zippy Rides (bike-taxi app, mobility), Kestrel Health (hospital chain, healthcare), Lumen Jewels (D2C jewellery brand, retail), Tunebox Audio (audio streaming app, media), Deskhive Coworking (coworking chain, real estate) |
+| Accounts | Zippy Rides (bike-taxi app, Enterprise), Kestrel Health (hospital chain, Enterprise), Lumen Jewels (D2C jewellery brand, Mid-market), Tunebox Audio (audio streaming app, Mid-market), Deskhive Coworking (coworking chain, Enterprise). `segment` holds the tier |
 | Team login | admin@northwind.demo (admin), liam@northwind.demo (member) / DEMO_ADMIN_PASSWORD, or a password printed by the seed script |
 | Customer login | ops@zippyrides.demo, linked to Zippy Rides / DEMO_CUSTOMER_PASSWORD |
 | Existing requests | "Auto-map GL codes on card spends" (Zippy Rides and Deskhive Coworking, planned 34 days before the seed runs with no email since, so both accounts show 34 days under Waiting on us; visible, note "Planned for January. Your accountant will no longer type GL codes by hand."), "Slack alerts for declined cards" (Tunebox Audio, new, hidden). The Excel export request is not seeded: Claude creates it live |

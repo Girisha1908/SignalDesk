@@ -107,7 +107,8 @@ def log_signal(session: Session, workspace_id: int, actor: str, account_id: int,
                  category_id=cat.id if cat else None, type=signal_type, title=title.strip(),
                  summary=(summary or "").strip() or None, quote=quote.strip(), priority=priority,
                  tag=tag, status="open", created_by=actor,
-                 quote_status=result.status, quote_score=result.score)
+                 quote_status=result.status, quote_score=result.score,
+                 quote_timestamp=quotes.quote_timestamp(src.kind, src.body, result))
     session.add(sig)
     session.flush()
     activity.record(session, workspace_id, actor, action, "signal", sig.id,
@@ -126,6 +127,7 @@ def update_signal_quote(session: Session, workspace_id: int, actor: str, signal_
     result = quotes.check(quote, src.body)
     old_status = sig.quote_status
     sig.quote, sig.quote_status, sig.quote_score = quote.strip(), result.status, result.score
+    sig.quote_timestamp = quotes.quote_timestamp(src.kind, src.body, result)
     session.flush()
     activity.record(session, workspace_id, actor, action, "signal", sig.id,
                     {"title": sig.title, "type": sig.type, "account_id": sig.account_id,

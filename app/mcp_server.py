@@ -1,4 +1,4 @@
-"""SignalDesk's MCP server: the 16 tools a team's Claude calls.
+"""SignalDesk's MCP server: the 17 tools a team's Claude calls.
 
 Built on the official MCP Python SDK v2, where FastMCP is now called
 MCPServer (from mcp.server.mcpserver import MCPServer).
@@ -34,6 +34,7 @@ from app.services import categories as category_service
 from app.services import digest as digest_service
 from app.services import inbox as inbox_service
 from app.services import requests as request_service
+from app.services import search as search_service
 from app.services import signals as signal_service
 from app.services import tasks as task_service
 from app.services import waiting as waiting_service
@@ -52,7 +53,8 @@ INSTRUCTIONS = """You are logging customer signals into SignalDesk.
 8. End by summarising what you logged, with the app links.
 9. When the user says "process my inbox", call get_inbox, then for each item call log_source with its inbox_item_id (the body comes from the item), log the signals as usual, and ignore_inbox_item anything that holds no customer signal.
 10. When the user asks "what happened this week?", call get_digest.
-11. When the user asks who is waiting on us for an update, call list_waiting. You cannot email customers; point the user to the app_url, where a person sends the update."""
+11. When the user asks who is waiting on us for an update, call list_waiting. You cannot email customers; point the user to the app_url, where a person sends the update.
+12. When the user asks which accounts mentioned something (for example "Which enterprise accounts mentioned API latency or stalled onboarding in the last 30 days?"), call search_signals with the key words and close synonyms as terms, plus segment and since_days. If it finds little, call it again without terms and judge by meaning. Answer with each account's exact quotes, the date and the timestamp when there is one, and the app links. Never invent a quote."""
 
 mcp = MCPServer("SignalDesk", instructions=INSTRUCTIONS)
 
@@ -107,7 +109,7 @@ def task_json(task: Task) -> dict:
 
 
 def account_json(acc: Account) -> dict:
-    return {"id": acc.id, "name": acc.name, "domain": acc.domain, "arr": acc.arr,
+    return {"id": acc.id, "name": acc.name, "domain": acc.domain, "segment": acc.segment, "arr": acc.arr,
             "app_url": app_url(f"/app/accounts/{acc.id}")}
 
 
@@ -360,6 +362,42 @@ def get_board(ctx: Context, account_id: int | None = None) -> dict:
         }
     return run_tool(ctx, work)
 
+
+
+@mcp.tool()
+def search_signals(ctx: Context, terms: list[str] | None = None,
+                   types: list[Literal["request", "opportunity", "risk"]] | None = None,
+                   categories: list[str] | None = None, segment: str | None = None,
+                   account_id: int | None = None, since_days: int = 30, limit: int = 50) -> dict:
+    """Find what customers said across accounts, with the exact quotes. For
+    "Which enterprise accounts mentioned API latency or stalled onboarding in
+    the last 30 days?". terms: words that must start a word in the signal
+    title, summary, quote or category (any term matches; pass synonyms too,
+    e.g. ["latency", "slow", "timeout", "onboarding", "activated"]). No terms
+    = every signal in the window. segment: e.g. "Enterprise" (see
+    list_accounts). since_days counts back from today by the date the customer
+    said it. Read only."""
+    def work(session: Session, ws_id: int) -> dict:
+        hits, more = search_service.search_signals(session, ws_id, terms, types, categories, segment,
+                                                   account_id, since_days, limit)
+        return {
+            "accounts": [{**a, "app_url": app_url(f"/app/accounts/{a['id']}")}
+                         for a in search_service.by_account(hits)],
+            "signals": [{
+                "id": h.signal.id, "type": h.signal.type, "title": h.signal.title,
+                "category": h.category, "status": h.signal.status,
+                "account": {"id": h.account.id, "name": h.account.name, "segment": h.account.segment},
+                "quote": h.signal.quote, "quote_status": h.signal.quote_status,
+                "said_on": h.source.occurred_at.date().isoformat(),
+                "timestamp": h.signal.quote_timestamp,
+                "source": {"id": h.source.id, "kind": h.source.kind, "title": h.source.title},
+                "app_url": app_url(f"/app/sources/{h.source.id}?signal={h.signal.id}"),
+            } for h in hits],
+            "count": len(hits),
+            "more": more,
+            "since_days": max(1, min(since_days, search_service.MAX_DAYS)),
+        }
+    return run_tool(ctx, work)
 
 def waiting_json(item) -> dict:
     return {**waiting_service.item_json(item), "app_url": app_url(f"/app/requests/{item.request_id}?email=update")}

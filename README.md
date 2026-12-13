@@ -66,7 +66,7 @@ claude mcp add --scope user --transport http signaldesk https://signaldesk-dam8.
 claude mcp list
 ```
 
-Start a new session and type `/mcp` to see the 16 SignalDesk tools.
+Start a new session and type `/mcp` to see the 17 SignalDesk tools.
 
 ## Try it in five minutes
 
@@ -98,6 +98,7 @@ If the customer isn't one of the existing accounts, Claude creates it. A single 
 | "Show my SignalDesk board." | Top requests by revenue, open opportunities, risks and tasks |
 | "Which customers are waiting on us for an update?" | Customers on planned or building requests who haven't heard from you in 30 days or more |
 | "What happened this week?" | The weekly digest: new requests, new risks, revenue at risk, top requests, who is waiting |
+| "Which enterprise accounts mentioned API latency or stalled onboarding in the last 30 days? Show the quotes." | Searches every account's signals and answers with the exact quotes, the date, the time in the call and a link to the highlighted source |
 | "How many accounts want Excel exports, and how much revenue is behind it?" | Finds the request and reports its accounts and revenue |
 | "Kestrel Health's contract is ₹24 lakh a year." | Records the account's yearly revenue |
 | "Create a task to call Lumen Jewels about the free-plan offer by Friday." | Adds a task to the Action Centre |
@@ -167,6 +168,7 @@ SignalDesk tracks how long each customer on a planned or building request has go
 | `ignore_inbox_item` | Mark an inbox item as having no customer signal |
 | `list_waiting` | Customers waiting on planned or building requests |
 | `get_digest` | This week's digest |
+| `search_signals` | Search signals across accounts by words, segment, type, category and date, with exact quotes and in-call timestamps |
 
 Every tool returns compact JSON with an `app_url` so Claude can link straight into the app, and every write appears in Activity.
 
@@ -204,7 +206,7 @@ MCP tools and web routes both call `app/services/`, so Claude and people go thro
 ```
 app/
   main.py          entry point: /mcp dispatch, routers, sessions
-  mcp_server.py    the 16 MCP tools and Claude's instructions
+  mcp_server.py    the 17 MCP tools and Claude's instructions
   services/        signals, requests, accounts, tasks, activity, categories, users,
                    workspace, quotes, outbox, inbox, waiting, digest
   routes/          site, team, htmx, portal, inbound, cron

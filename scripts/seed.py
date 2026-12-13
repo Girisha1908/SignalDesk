@@ -80,13 +80,14 @@ def on(day: int, month: int = 12, hour: int = 11) -> datetime:
 
 # ---- Demo content ---------------------------------------------------------
 
-# name, domain, segment (industry), ARR in rupees. All fictional.
+# name, domain, segment (size tier), ARR in rupees. All fictional.
+# Enterprise vs Mid-market lets Claude answer "which enterprise accounts ...".
 ACCOUNTS = [
-    ("Zippy Rides", "zippyrides.demo", "Mobility", 18_00_000),            # bike-taxi app
-    ("Kestrel Health", "kestrelhealth.demo", "Healthcare", 24_00_000),    # hospital chain
-    ("Lumen Jewels", "lumenjewels.demo", "Retail", 9_00_000),             # D2C jewellery brand
-    ("Tunebox Audio", "tunebox.demo", "Media", 12_00_000),                # audio streaming app
-    ("Deskhive Coworking", "deskhive.demo", "Real estate", 15_00_000),    # coworking chain
+    ("Zippy Rides", "zippyrides.demo", "Enterprise", 18_00_000),          # bike-taxi app
+    ("Kestrel Health", "kestrelhealth.demo", "Enterprise", 24_00_000),    # hospital chain
+    ("Lumen Jewels", "lumenjewels.demo", "Mid-market", 9_00_000),         # D2C jewellery brand
+    ("Tunebox Audio", "tunebox.demo", "Mid-market", 12_00_000),           # audio streaming app
+    ("Deskhive Coworking", "deskhive.demo", "Enterprise", 15_00_000),     # coworking chain
 ]
 
 # Two unprocessed inbox items for "Process my SignalDesk inbox" in the demo.
@@ -419,7 +420,8 @@ def create_sources_and_signals(
                          category_id=category.id if category else None, type=s["type"], title=s["title"],
                          summary=s["summary"], quote=s["quote"], priority=s["priority"], tag=s["tag"],
                          status="open", created_by="claude", created_at=logged_at,
-                         quote_status=verdict.status, quote_score=verdict.score)
+                         quote_status=verdict.status, quote_score=verdict.score,
+                         quote_timestamp=quotes.quote_timestamp(spec["kind"], body, verdict))
             session.add(sig)
             session.flush()
             signals[s["key"]] = sig
