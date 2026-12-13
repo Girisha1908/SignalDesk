@@ -24,5 +24,10 @@
       </select>
     </label>
     <span class="font-body text-body-sm tabular-nums w-24 text-right {{ 'text-light-on-surface-muted' if not t.due_date }}">{{ t.due_date|date if t.due_date else "No due date" }}</span>
+    <button type="button" title="Delete task" aria-label="Delete task: {{ t.title }}"
+      hx-post="/app/x/tasks/{{ t.id }}/delete" hx-confirm="Delete the task “{{ t.title }}”? This can't be undone."
+      class="flex h-8 w-8 items-center justify-center rounded text-light-on-surface-muted hover:bg-light-surface-subtle hover:text-red-700 focus:outline-none focus-visible:ring-2 focus-visible:ring-accent">
+      <span class="material-symbols-outlined text-headline-sm" aria-hidden="true">delete</span>
+    </button>
   </div>
 </li>

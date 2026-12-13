@@ -117,7 +117,7 @@ All plain code, SQL, dates and templates. No AI. Details in the spec ("Waiting o
 ## Final polish
 
 - Try it in Claude prompts: call note, "What should we build next?", waiting, "Create a task to follow up with Zippy Rides."
-- `get_board` top requests reuse `requests.list_requests` (same order as the Requests page). `create_task` from Claude: owner = first admin (`users.default_owner_id`), due in 3 days IST (`tasks.default_due`); Action Centre labels it "Created by Claude" (`tasks.created_by_claude`, from activity).
+- `get_board` top requests reuse `requests.list_requests` (same order as the Requests page). `create_task` from Claude: owner = first admin (`users.default_owner_id`), due in 3 days IST (`tasks.default_due`); Action Centre labels it "Created by Claude" (`tasks.created_by_claude`, from activity). Admins and members delete an unwanted task with the trash button on its row (`tasks.delete_task`, `POST /app/x/tasks/{id}/delete`, logged as `delete_task`); no MCP tool deletes tasks.
 - `/app/digest`: clickable cards, revenue bars, risk and waiting rows, email in a closed disclosure. `/app/requests?days=7` lists requests created in the last 7 days.
 - Customer email footer: "Sent with SignalDesk · <BASE_URL>/".
 - Landing page: "Ask Claude about your customers" (grouped prompts) and Pricing (2 cards, `SUPPORT_EMAIL` for "Talk to us"). Tests: `tests/test_feature15_prompts.py`, `tests/test_site.py`.

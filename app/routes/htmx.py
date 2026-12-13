@@ -320,6 +320,14 @@ def task_done(request: Request, task_id: int, done: str = Form(...), user: User 
     return task_partial(request, session, user.workspace_id, task)
 
 
+@router.post("/tasks/{task_id}/delete")
+def task_delete(task_id: int, user: User = Depends(team_user), session: Session = Depends(db.get_session)):
+    """Delete a task. Reloads the page so the menu count and empty state update."""
+    task_service.delete_task(session, user.workspace_id, actor(user), task_id)
+    session.commit()
+    return refresh()
+
+
 @router.post("/tasks/{task_id}/owner")
 def task_owner(request: Request, task_id: int, owner_user_id: str = Form(""), user: User = Depends(team_user),
                session: Session = Depends(db.get_session)):

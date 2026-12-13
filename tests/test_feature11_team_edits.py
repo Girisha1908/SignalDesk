@@ -161,3 +161,30 @@ def test_activity_shows_each_persons_name(ws):
     assert "Maya Chen" in html and "Liam Patel" in html and "Claude" in html
     for action in ("edit_request", "edit_signal", "dismiss_signal", "edit_account_segment"):
         assert action in html
+
+
+def test_delete_a_task_from_action_centre(ws):
+    """A trash button on each task deletes it (e.g. one Claude made that isn't wanted)."""
+    member = browser(MEMBER)
+    account = one(Account, ws, name="Zippy Rides")
+    task_id = query(lambda s: _make_task(s, ws, account.id))
+    page = member.get("/app/tasks").text
+    assert f'hx-post="/app/x/tasks/{task_id}/delete"' in page and "Delete task" in page
+
+    resp = member.post(f"/app/x/tasks/{task_id}/delete", headers=HX)
+    assert resp.status_code == 204 and resp.headers["HX-Refresh"] == "true"
+    assert query(lambda s: s.get(Task, task_id)) is None
+    assert "Unwanted Claude task" not in member.get("/app/tasks").text
+    row = last_activity(ws)
+    assert (row.action, row.actor, row.detail_json["title"]) == (
+        "delete_task", str(user_id(ws, MEMBER[0])), "Unwanted Claude task")
+
+    # Deleting again, or a task in another workspace, is refused.
+    assert member.post(f"/app/x/tasks/{task_id}/delete", headers=HX).status_code == 400
+
+
+def _make_task(session, ws_id, account_id):
+    from app.services import tasks as task_service
+    task = task_service.create_task(session, ws_id, "claude", account_id, "Unwanted Claude task")
+    session.commit()
+    return task.id

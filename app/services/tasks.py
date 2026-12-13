@@ -109,6 +109,19 @@ def set_owner(session: Session, workspace_id: int, actor: str, task_id: int, own
     return task
 
 
+def delete_task(session: Session, workspace_id: int, actor: str, task_id: int) -> None:
+    """Remove a task a person doesn't want (for example one Claude made).
+
+    Nothing else points at tasks, so deleting is safe. The activity row keeps
+    the title so Activity still shows what was removed and by whom.
+    """
+    task = get_task(session, workspace_id, task_id)
+    activity.record(session, workspace_id, actor, "delete_task", "task", task.id,
+                    {"title": task.title, "account_id": task.account_id})
+    session.delete(task)
+    session.flush()
+
+
 def tasks_by_signal(session: Session, workspace_id: int, signal_ids: list[int]) -> dict[int, Task]:
     """The first task created from each signal, so cards can show 'Task created'."""
     if not signal_ids:

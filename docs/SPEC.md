@@ -342,7 +342,7 @@ Left menu, top to bottom: workspace name, then Overview, Inbox (n unprocessed), 
 | Accounts | `/app/accounts` | "Your accounts" | Table: name, open requests, opportunities, risks, last signal date |
 | Account detail | `/app/accounts/{id}` | Account name | ARR and segment (both typed by admins; segment suggests enterprise, mid_market, smb), Questathon-style cards, then People with the dark fact table, then Contacts (admins add one, or switch its emails off or on), then this account's signals, evidence and sources |
 | Source | `/app/sources/{id}` | The source title | The full source text, with a signal's quote highlighted (`?signal=`) |
-| Action Centre | `/app/tasks` | "What to do next" | Task list with owner, due date, source signal link, done checkbox |
+| Action Centre | `/app/tasks` | "What to do next" | Task list with owner, due date, source signal link, done checkbox, and a trash button (admins and members, after a confirm) to delete an unwanted task; the delete is logged in Activity. No MCP tool can delete a task |
 | Monday digest | `/app/digest` | "Your week in SignalDesk" | 4 metric cards, the plain-text digest as it is emailed, who has had this week's digest, "Send now" (admin) |
 | Outbox | `/app/outbox` | "Every email sent to customers" | Every email with its status (queued, sent, logged, failed); click one for the full email |
 | Activity | `/app/activity` | "Everything Claude wrote" | One mono line per write, like the Slack agent log: time, actor ("Claude" or the person's name), tool, entity link |
