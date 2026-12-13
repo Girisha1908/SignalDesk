@@ -117,7 +117,7 @@
   <aside aria-label="Request numbers" class="lg:col-span-3 flex flex-col gap-gutter-md">
     <div class="bg-light-surface border border-light-outline rounded p-gutter-md flex flex-col gap-2">
       <div class="flex items-center gap-2"><span class="material-symbols-outlined text-body-md text-light-on-surface-muted" aria-hidden="true">chat_bubble_outline</span><span class="font-body text-body-sm tabular-nums">{{ stats.mentions }} total mention{{ '' if stats.mentions == 1 else 's' }}</span></div>
-      <div class="flex items-center gap-2"><span class="material-symbols-outlined text-body-md text-light-on-surface-muted" aria-hidden="true">currency_rupee</span><span class="font-body text-body-sm tabular-nums"><b class="font-label">{{ stats.arr|money(workspace.currency) }}</b> ARR asking</span></div>
+      <div class="flex items-center gap-2"><span class="material-symbols-outlined text-body-md text-light-on-surface-muted" aria-hidden="true">currency_rupee</span><span class="font-body text-body-sm tabular-nums"><b class="font-label">{{ request_arr(stats.arr, stats.arr_missing, stats.accounts, workspace.currency) }}</b> ARR asking{% if stats.arr_missing %} · <a href="/app/accounts?arr=missing" class="text-link hover:underline">Add ARR</a>{% endif %}</span></div>
       <div class="flex items-center gap-2"><span class="material-symbols-outlined text-body-md text-light-on-surface-muted" aria-hidden="true">apartment</span><span class="font-body text-body-sm tabular-nums">{{ stats.accounts }} account{{ '' if stats.accounts == 1 else 's' }}</span></div>
       <div class="flex items-center gap-2"><span class="material-symbols-outlined text-body-md text-light-on-surface-muted" aria-hidden="true">calendar_today</span><span class="font-body text-body-sm tabular-nums">{{ r.first_mentioned_at|date }} first mentioned</span></div>
     </div>
@@ -140,8 +140,20 @@
     {% set pending = email_drafts|rejectattr("already_queued")|list %}
     <section id="email" aria-label="Email customers" class="bg-light-surface border border-link/40 rounded p-gutter-md flex flex-col gap-2.5">
       <span class="font-eyebrow text-eyebrow uppercase text-link">EMAIL CUSTOMERS · {{ email_kind|upper }}</span>
+      {% for c, account_name in email_missing %}
+      <div class="flex flex-wrap items-center gap-2 font-body text-body-sm">
+        <span>{{ c.name }} ({{ account_name }}): <span class="text-accent">no email, add one</span></span>
+        {% if user.role == "admin" %}
+        <form class="flex items-center gap-2" hx-post="/app/x/contacts/{{ c.id }}/email">
+          <label class="sr-only" for="contact-email-{{ c.id }}">Email for {{ c.name }}</label>
+          <input id="contact-email-{{ c.id }}" name="email" type="email" required placeholder="name@company.com" class="{{ input_class() }} w-56">
+          <button type="submit" class="{{ button_secondary() }}">Save email</button>
+        </form>
+        {% endif %}
+      </div>
+      {% endfor %}
       {% if not email_drafts %}
-        <p class="font-body text-body-sm text-light-on-surface-muted">No contacts on these accounts want emails.</p>
+        {% if not email_missing %}<p class="font-body text-body-sm text-light-on-surface-muted">No contacts on these accounts want emails.</p>{% endif %}
       {% elif not pending %}
         <p class="font-body text-body-sm text-light-on-surface-muted">Everyone has been emailed about this. <a href="/app/outbox" class="text-link hover:underline">Open the Outbox</a>.</p>
       {% else %}
@@ -171,7 +183,7 @@
         {% for d in duplicates %}
         <li class="flex flex-col gap-1.5 border-t border-light-outline pt-2 first:border-0 first:pt-0">
           <a href="/app/requests/{{ d.id }}" class="font-body text-body-sm text-light-on-surface hover:text-link hover:underline">{{ d.title }}</a>
-          <span class="font-body text-body-sm text-light-on-surface-muted tabular-nums">{{ (d.similarity * 100)|round|int }}% similar · {{ d.accounts }} account{{ '' if d.accounts == 1 else 's' }} · {{ d.arr|money(workspace.currency) }}</span>
+          <span class="font-body text-body-sm text-light-on-surface-muted tabular-nums">{{ (d.similarity * 100)|round|int }}% similar · {{ d.accounts }} account{{ '' if d.accounts == 1 else 's' }} · {{ request_arr(d.arr, d.arr_not_set, d.accounts, workspace.currency) }}</span>
           <button type="button" class="self-start inline-flex items-center rounded border border-light-outline bg-light-surface px-3 py-1 font-label text-label-sm hover:bg-light-surface-subtle"
             hx-post="/app/x/requests/{{ d.id }}/merge" hx-vals='{"target_id": "{{ r.id }}"}'
             hx-confirm="Merge “{{ d.title }}” into this request? Its evidence moves here and it is closed.">Merge into this request</button>

@@ -142,13 +142,13 @@ def test_request_detail_and_overview_show_arr(ws):
     assert "ARR BEHIND OPEN REQUESTS" in overview and "₹45L" in overview
 
 
-def test_admin_edits_account_arr_member_cannot(ws):
+def test_admins_and_members_edit_account_arr(ws):
     tunebox = in_ws(ws, lambda s: s.scalar(select(Account.id).where(Account.name == "Tunebox Audio",
                                                                     Account.workspace_id == ws)))
     member = browser(("liam@northwind.demo", ADMIN[1]))
+    assert "Save ARR" in member.get(f"/app/accounts/{tunebox}").text  # members add ARR too
     assert member.post(f"/app/x/accounts/{tunebox}/arr", headers={"HX-Request": "true"},
-                       data={"arr": "1"}).status_code == 403
-    assert "Save ARR" not in member.get(f"/app/accounts/{tunebox}").text
+                       data={"arr": "1"}).status_code == 204
     admin = browser(ADMIN)
     assert "Save ARR" in admin.get(f"/app/accounts/{tunebox}").text
     resp = admin.post(f"/app/x/accounts/{tunebox}/arr", headers={"HX-Request": "true"}, data={"arr": "13,00,000"})

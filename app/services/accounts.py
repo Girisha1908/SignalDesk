@@ -227,3 +227,9 @@ def set_segment(session: Session, workspace_id: int, actor: str, account_id: int
         activity.record(session, workspace_id, actor, action, "account", acc.id,
                         {"name": acc.name, "segment": segment, "was": old, "account_id": acc.id})
     return acc
+
+
+def arr_not_set_count(session: Session, workspace_id: int) -> int:
+    """How many accounts have no ARR entered yet (NULL; 0 is a real value)."""
+    return session.scalar(select(func.count()).select_from(Account).where(
+        Account.workspace_id == workspace_id, Account.arr.is_(None))) or 0

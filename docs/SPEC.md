@@ -165,7 +165,7 @@ Every table has `workspace_id`, and every query filters by it. A signal always p
 | `person_facts` | id, person\_id, fact, detail, tag (`V`, `A`, `C`), source\_label, source\_id | The champion-coach table |
 | `tasks` | id, workspace\_id, account\_id, signal\_id, title, owner\_user\_id, due\_date, status (`open`, `done`) | Action Centre |
 | `signal_categories` | id, workspace\_id, name, applies\_to (`opportunity`, `risk`, `both`), status (`active`, `suggested`, `archived`), created\_by, created\_at | Per-workspace categories; unique on (workspace\_id, lower(name)) |
-| `account_contacts` | id, workspace\_id, account\_id, name, email, notify | Who gets "planned" / "shipped" / "update" emails. Added by Claude (`add_contact`) or an admin (Account detail); one per account and lower(email). No delete (outbox rows cascade from it): an admin switches `notify` off instead |
+| `account_contacts` | id, workspace\_id, account\_id, name, email (nullable), notify | Who gets "planned" / "shipped" / "update" emails. Added by Claude (`add_contact`) or an admin (Account detail); one per account and lower(email). Email is empty when the source named the person without one: never emailed until a person adds it. No delete (outbox rows cascade from it): an admin switches `notify` off instead |
 | `outbox_emails` | id, workspace\_id, request\_id (nullable), contact\_id (nullable), kind (`planned`, `shipped`, `update`, `digest`), to\_email, subject, body\_text, status (`queued`, `sent`, `logged`, `failed`), error, digest\_week, created\_at, sent\_at | Partial unique (request\_id, contact\_id, kind) except `update`: nobody gets the same planned or shipped email twice. Partial unique (workspace\_id, to\_email, digest\_week) for `digest`: one digest per person per week. Digest rows have no request or contact |
 | `inbox_items` | id, workspace\_id, account\_id (nullable), kind (`call`, `transcript`, `email`, `other`), title, body, received\_at, status (`unprocessed`, `processed`, `ignored`), processed\_source\_id, created\_by | Calls and emails waiting for Claude |
 | `activity` | id, workspace\_id, actor (`claude` or user id), action, entity, entity\_id, detail\_json, created\_at | Shows every write, like the agent log on your slide |
@@ -217,7 +217,8 @@ You are logging customer signals into SignalDesk.
 10. When the user asks "what happened this week?", call get_digest.
 11. When the user asks who is waiting on us for an update, call list_waiting. You cannot email customers; point the user to the app_url, where a person sends the update.
 12. When the user asks which accounts mentioned something (for example "Which enterprise accounts mentioned API latency or stalled onboarding in the last 30 days?"), call search_signals with the key words and close synonyms as terms, plus segment and since_days. If it finds little, call it again without terms and judge by meaning. Answer with each account's exact quotes, the date and the timestamp when there is one, and the app links. Never invent a quote.
-13. When a source names a person at the customer together with their email address (an email's From line or signature), call add_contact so they can get planned / shipped emails later. Never guess an address. Adding a contact sends nothing.
+13. When a source names a person at the customer, call add_contact with their name, and with contact_email only if the source shows their address (an email's From line, a signature, an attendee list). Never guess or invent an address: a contact saved without one waits for a person to add it. Adding a contact sends nothing.
+14. Set ARR only with set_account_arr, and only when the source states an amount ("our contract is ₹24 lakh a year"). Never estimate revenue. Leave it unset otherwise; a person adds it in the app.
 ```
 
 ## Architecture: auth, privacy and portal rules
@@ -235,9 +236,10 @@ The portal is the riskiest part, so its rules are written as tests that must pas
 | Confirm "planned" / "shipped" / "update" emails | No | No | Yes | No |
 | Send the Monday digest now | No | No | Yes | No |
 | Read the waiting list and the digest | Yes | Yes | Yes | No |
-| Set account ARR | Yes | No | Yes | No |
+| Set account ARR | Only when the source states an amount (`set_account_arr`); never estimated | No | Yes | Yes (Account detail) |
 | Set account segment | Only when empty (`upsert_account`) | No | Yes | No |
-| Add customer contacts | Yes | No | Yes | No |
+| Add customer contacts | Yes (email only when the source shows it) | No | Yes | No |
+| Add a contact's missing email | Yes (a later source gives it) | No | Yes | No |
 | Switch a contact's emails off or on | No | No | Yes | No |
 | Approve, rename or archive categories | No | Yes | Yes | No |
 | Create logins, see the API key | No | No | Yes | No |
@@ -329,7 +331,7 @@ Left menu, top to bottom: workspace name, then Overview, Inbox (n unprocessed), 
 | Overview | `/app` | "What your customers told you this week" | "Try it in Claude" panel (admins only, see below), 7 metric cards (Open requests, ARR behind open requests, Opportunities, Risks, ARR at risk, Verified % = share of quotes found word for word in the source, Customers waiting with the ARR involved), top 5 requests by ARR, latest 5 Activity lines |
 | Inbox | `/app/inbox` | "Drop it in once, let Claude process it later" | "Add to inbox": paste text or upload .txt, .vtt or .md, pick the kind and optionally the account. Unprocessed and Processed tabs |
 | Requests | `/app/requests` | "Every feature request, with the evidence behind it" | Table: title + chips, ARR (₹42L, ₹1.2Cr), accounts, mentions, urgency pill, status, portal switch. Sorted by ARR, with an option to sort by accounts. Filter by status. Push all to portal button (admin). A "Waiting on us" tab lists account, request, status, days waiting and ARR, with a "Send update" button that opens the update email preview |
-| Request detail | `/app/requests/{id}` | The request title | Left: icon, chips (urgency, classification, Mentioned n×), editable Description, Why they need it, Impact assessment (urgency, classification, impact type), status select, customer note, Visible in portal switch. Middle tabs: Evidence (n) and Claude summary. Right sidebar: "₹42L ARR asking", total mentions, accounts, first mentioned, account list, "Customer portal: x of y requests visible", the email preview when the status is planned or shipped, or the update email with `?email=update` when planned or building (admin confirms), "Possible duplicates" with Merge, merge form |
+| Request detail | `/app/requests/{id}` | The request title | Left: icon, chips (urgency, classification, Mentioned n×), editable Description, Why they need it, Impact assessment (urgency, classification, impact type), status select, customer note, Visible in portal switch. Middle tabs: Evidence (n) and Claude summary. Right sidebar: "₹42L ARR asking" (or "₹18L + 2 accounts not set" / "Not set" with an "Add ARR" link), total mentions, accounts, first mentioned, account list, "Customer portal: x of y requests visible", the email preview when the status is planned or shipped, or the update email with `?email=update` when planned or building (admin confirms), "Possible duplicates" with Merge, merge form |
 | Signals | `/app/signals` | "Every growth signal, in one list" | Tabs Opportunities and Risks. Signal cards. Bulk dismiss, and Dismiss on each card |
 | Accounts | `/app/accounts` | "Your accounts" | Table: name, open requests, opportunities, risks, last signal date |
 | Account detail | `/app/accounts/{id}` | Account name | ARR and segment (both typed by admins; segment suggests enterprise, mid_market, smb), Questathon-style cards, then People with the dark fact table, then Contacts (admins add one, or switch its emails off or on), then this account's signals, evidence and sources |
@@ -389,7 +391,15 @@ The demo workspace is Northwind Spend, a made-up spend-management platform (corp
 
 Customer logins: once Claude has created an account, an admin adds a login for it in Settings (e.g. ops@zippyrides.demo for Zippy Rides).
 
-**Demo auto-fill** (`scripts/demo_accounts.py`, demo workspace only): when Claude creates one of the five demo customers (matched by name or domain), the app sets its ARR and tier and logs a `demo_autofill` activity row. Zippy Rides ₹18L mid\_market, Kestrel Health ₹24L enterprise, Lumen Jewels ₹9L smb, Tunebox Audio ₹12L mid\_market, Deskhive Coworking ₹15L enterprise. So the Excel export request shows ₹51L once the three samples are logged. Any other account (or workspace) gets ARR from `set_account_arr` or an admin on Account detail.
+**Demo auto-fill** (`scripts/demo_accounts.py`, demo workspace only): when Claude creates one of the five demo customers (matched by exact company name only; a domain alone never matches), the app sets its ARR and tier and logs a `demo_autofill` activity row. Zippy Rides ₹18L mid\_market, Kestrel Health ₹24L enterprise, Lumen Jewels ₹9L smb, Tunebox Audio ₹12L mid\_market, Deskhive Coworking ₹15L enterprise. So the Excel export request shows ₹51L once the three samples are logged. Any other account (or workspace) gets ARR from `set_account_arr` or a person on Account detail.
+
+**Unknown revenue and missing contacts.** Evaluators log their own transcripts with companies the demo map does not know.
+
+- ARR unknown is not ₹0: an account with no ARR stores NULL and shows "Not set" with an "Add ARR" link (admins and members) on the Requests list, Request detail, Accounts and Account detail. Clearing the field sets it back to NULL.
+- A request's ARR is the sum of KNOWN ARR over its distinct accounts (`requests.arr_parts` returns the sum and how many accounts have none). It shows "₹18L + 2 accounts not set" when some are missing and "Not set" when all are; MCP replies carry `arr` and `arr_not_set`.
+- The Requests list ranks by known ARR, then by number of accounts, then mentions. When any account has no ARR, a banner says "N accounts have no revenue yet. Add it to rank requests by money." and links to Accounts filtered to "ARR not set" (`/app/accounts?arr=missing`).
+- Claude sets ARR only through `set_account_arr` and only when the source states an amount. The server instructions say "Never estimate revenue."
+- A transcript that names a person without an email gives a contact with no email (migration 0007 makes `account_contacts.email` nullable; one such contact per account and name). The email preview lists them as "Ravi (Acme Corp): no email, add one", with an inline field for admins; they are never emailed until an address is added. A later `add_contact` with the address fills it in on the same contact. Claude never invents an email.
 
 ### Sample data (automated tests only: `seed(sample_data=True)`)
 

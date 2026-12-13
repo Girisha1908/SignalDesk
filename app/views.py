@@ -75,6 +75,23 @@ def money(amount: int | None, currency: str = "INR") -> str:
     return f"₹{amount:,}"
 
 
+def request_arr(arr: int | None, not_set: int, accounts: int, currency: str = "INR") -> str:
+    """A request's ARR from its KNOWN account revenue: "₹51L", "₹18L + 2
+    accounts not set", or "Not set" when no account behind it has ARR yet.
+    Unknown revenue is never shown as ₹0."""
+    if accounts == 0 or not_set >= accounts:
+        return "Not set"
+    known = money(arr or 0, currency)
+    if not_set:
+        return f"{known} + {not_set} account{'' if not_set == 1 else 's'} not set"
+    return known
+
+
+def account_arr(arr: int | None, currency: str = "INR") -> str:
+    """One account's ARR, or "Not set" when nobody has entered it (NULL)."""
+    return "Not set" if arr is None else money(arr, currency)
+
+
 def initials(name: str) -> str:
     """Zippy Rides -> ZR"""
     words = [w for w in name.split() if w[:1].isalnum()]
@@ -109,7 +126,9 @@ def status_class(status: str) -> str:
     return f"{PILL} {STATUS_COLOURS.get(status, PILL_COLOURS['low'])}"
 
 
-templates.env.filters.update(date=fmt_date, time=fmt_time, ago=time_ago, initials=initials, money=money)
+templates.env.filters.update(date=fmt_date, time=fmt_time, ago=time_ago, initials=initials, money=money,
+                             account_arr=account_arr)
+templates.env.globals.update(request_arr=request_arr)
 templates.env.globals.update(
     priority_class=priority_class,
     status_class=status_class,

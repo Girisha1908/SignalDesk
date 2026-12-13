@@ -3,16 +3,16 @@
 {% block content %}
 {{ page_header("SIGNALDESK · ACCOUNTS · " ~ (account.segment or "ACCOUNT")|upper, account.name, account.domain) }}
 
-<section aria-label="Annual recurring revenue" class="flex flex-wrap items-center gap-gutter-md">
+<section id="arr" aria-label="Annual recurring revenue" class="flex flex-wrap items-center gap-gutter-md scroll-mt-16">
   <span class="font-eyebrow text-eyebrow uppercase text-light-on-surface-muted">ARR</span>
-  <span id="arr-value" class="font-metric text-headline-sm tabular-nums">{{ account.arr|money(workspace.currency) }}</span>
-  {% if user.role == "admin" %}
+  <span id="arr-value" class="font-metric text-headline-sm tabular-nums">{{ account.arr|account_arr(workspace.currency) }}</span>
+  {% if user.role in ("admin", "member") %}
   <form class="flex items-center gap-2" hx-post="/app/x/accounts/{{ account.id }}/arr">
     <label class="sr-only" for="arr-input">ARR in {{ workspace.currency }}</label>
     <input id="arr-input" name="arr" type="number" min="0" step="1" value="{{ account.arr if account.arr is not none else '' }}"
       placeholder="e.g. 1800000" class="rounded border border-light-outline bg-light-surface px-3 py-1.5 font-mono text-mono-sm w-40 focus:border-accent focus:ring-0">
     <span class="font-body text-body-sm text-light-on-surface-muted">{{ workspace.currency }} per year</span>
-    <button type="submit" class="inline-flex items-center rounded border border-light-outline bg-light-surface px-3 py-1.5 font-label text-label-sm hover:bg-light-surface-subtle">Save ARR</button>
+    <button type="submit" class="inline-flex items-center rounded border border-light-outline bg-light-surface px-3 py-1.5 font-label text-label-sm hover:bg-light-surface-subtle">{{ "Add ARR" if account.arr is none else "Save ARR" }}</button>
   </form>
   {% endif %}
 </section>
@@ -86,15 +86,26 @@
 <!-- Contacts: who gets planned / shipped emails -->
 <section id="contacts" aria-label="Contacts" class="flex flex-col gap-3">
   <h2 class="font-headline text-headline-sm text-light-on-surface">Contacts</h2>
-  <p class="font-body text-body-sm text-light-on-surface-muted">People here get the planned, shipped and update emails, only after an admin clicks Confirm and send on the request. Claude adds them from the emails it logs.</p>
+  <p class="font-body text-body-sm text-light-on-surface-muted">People here get the planned, shipped and update emails, only after an admin clicks Confirm and send on the request. Claude adds them from the calls and emails it logs, with an email only when the source gives one.</p>
   {% if contacts %}
   <ul class="bg-light-surface border border-light-outline rounded divide-y divide-light-outline">
     {% for c in contacts %}
     <li class="px-gutter-lg py-3 flex flex-wrap items-center justify-between gap-2">
       <span class="flex flex-col">
         <span class="font-label text-label-md">{{ c.name }}</span>
+        {% if c.email %}
         <span class="font-mono text-mono-sm text-light-on-surface-muted">{{ c.email }}</span>
+        {% else %}
+        <span class="font-body text-body-sm text-accent">No email, add one</span>
+        {% endif %}
       </span>
+      {% if not c.email and user.role == "admin" %}
+      <form class="flex items-center gap-2" hx-post="/app/x/contacts/{{ c.id }}/email">
+        <label class="sr-only" for="account-contact-email-{{ c.id }}">Email for {{ c.name }}</label>
+        <input id="account-contact-email-{{ c.id }}" name="email" type="email" required placeholder="name@company.com" class="{{ input_class() }} w-56">
+        <button type="submit" class="{{ button_secondary() }}">Save email</button>
+      </form>
+      {% endif %}
       {% if user.role == "admin" %}
       <form hx-post="/app/x/contacts/{{ c.id }}/notify">
         <input type="hidden" name="notify" value="{{ 'false' if c.notify else 'true' }}">

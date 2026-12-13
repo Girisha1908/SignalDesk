@@ -66,16 +66,29 @@ def render(kind: str, name: str, portal_title: str, portal_note: str | None, wor
     return subject_t.format(**values), f"{body}\n\n{FOOTER}"
 
 
-def recipients(session: Session, workspace_id: int, request_id: int) -> list[tuple[AccountContact, str]]:
-    """Contacts with notify=true on accounts linked to the request's evidence."""
+def linked_contacts(session: Session, workspace_id: int, request_id: int, with_email: bool):
+    """Contacts with notify=true on accounts linked to the request's evidence,
+    either those with an email address or those still missing one."""
     account_ids = select(Signal.account_id).join(RequestEvidence, RequestEvidence.signal_id == Signal.id).where(
         RequestEvidence.request_id == request_id, RequestEvidence.workspace_id == workspace_id)
+    has_email = AccountContact.email.is_not(None) if with_email else AccountContact.email.is_(None)
     stmt = (select(AccountContact, Account.name)
             .join(Account, Account.id == AccountContact.account_id)
             .where(AccountContact.workspace_id == workspace_id, AccountContact.notify.is_(True),
-                   AccountContact.account_id.in_(account_ids))
+                   AccountContact.account_id.in_(account_ids), has_email)
             .order_by(Account.name, AccountContact.id))
     return list(session.execute(stmt).all())
+
+
+def recipients(session: Session, workspace_id: int, request_id: int) -> list[tuple[AccountContact, str]]:
+    """Who can be emailed: linked contacts that have an address."""
+    return linked_contacts(session, workspace_id, request_id, with_email=True)
+
+
+def missing_emails(session: Session, workspace_id: int, request_id: int) -> list[tuple[AccountContact, str]]:
+    """Linked contacts with no address yet: the preview asks a person to add one.
+    They are never emailed, and no address is ever guessed."""
+    return linked_contacts(session, workspace_id, request_id, with_email=False)
 
 
 def email_kind(status: str, wanted: str | None = None) -> str | None:

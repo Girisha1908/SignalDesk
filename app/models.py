@@ -339,7 +339,8 @@ class AccountContact(Base):
     workspace_id: Mapped[int] = workspace_fk()
     account_id: Mapped[int] = mapped_column(ForeignKey("accounts.id", ondelete="CASCADE"), index=True)
     name: Mapped[str] = mapped_column(String(200))
-    email: Mapped[str] = mapped_column(String(320))
+    # None until someone adds it: a transcript may name a person without an email.
+    email: Mapped[str | None] = mapped_column(String(320), nullable=True)
     notify: Mapped[bool] = mapped_column(Boolean, default=True, server_default="true")
 
 

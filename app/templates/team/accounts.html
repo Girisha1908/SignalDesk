@@ -2,12 +2,18 @@
 {% from "components/ui.html" import page_header, empty_state %}
 {% block content %}
 {{ page_header("SIGNALDESK · ACCOUNTS", "Your accounts") }}
+<nav aria-label="Filter accounts" class="flex gap-2 font-label text-label-sm">
+  <a href="/app/accounts" class="{{ 'text-accent' if not missing_only else 'text-light-on-surface-muted hover:text-link' }}">All</a>
+  <span class="text-light-on-surface-muted">·</span>
+  <a href="/app/accounts?arr=missing" class="{{ 'text-accent' if missing_only else 'text-light-on-surface-muted hover:text-link' }}">ARR not set</a>
+</nav>
 {% if rows %}
 <div class="bg-light-surface border border-light-outline rounded overflow-x-auto">
   <table class="w-full text-left border-collapse">
     <thead>
       <tr class="border-b border-light-outline bg-light-surface-subtle">
         <th scope="col" class="px-gutter-lg py-3 font-eyebrow text-eyebrow uppercase text-light-on-surface-muted">Account</th>
+        <th scope="col" class="px-gutter-md py-3 font-eyebrow text-eyebrow uppercase text-light-on-surface-muted text-right">ARR</th>
         <th scope="col" class="px-gutter-md py-3 font-eyebrow text-eyebrow uppercase text-light-on-surface-muted text-right">Open requests</th>
         <th scope="col" class="px-gutter-md py-3 font-eyebrow text-eyebrow uppercase text-light-on-surface-muted text-right">Opportunities</th>
         <th scope="col" class="px-gutter-md py-3 font-eyebrow text-eyebrow uppercase text-light-on-surface-muted text-right">Risks</th>
@@ -21,6 +27,10 @@
           <a href="/app/accounts/{{ a.id }}" class="font-label text-label-md text-light-on-surface hover:text-link hover:underline">{{ a.name }}</a>
           <div class="font-body text-body-sm text-light-on-surface-muted">{{ a.segment or "" }}{% if a.segment and a.domain %} · {% endif %}{{ a.domain or "" }}</div>
         </td>
+        <td class="px-gutter-md py-gutter-md text-right tabular-nums whitespace-nowrap">
+          {{ a.arr|account_arr(workspace.currency) }}
+          {% if a.arr is none %}<a href="/app/accounts/{{ a.id }}#arr" class="block font-label text-label-sm text-link hover:underline">Add ARR</a>{% endif %}
+        </td>
         <td class="px-gutter-md py-gutter-md text-right tabular-nums">{{ row.open_requests }}</td>
         <td class="px-gutter-md py-gutter-md text-right tabular-nums">{{ row.opportunities }}</td>
         <td class="px-gutter-md py-gutter-md text-right tabular-nums">{{ row.risks }}</td>
@@ -31,6 +41,6 @@
   </table>
 </div>
 {% else %}
-{{ empty_state("No accounts yet. In Claude, paste a call note and say: Log the signals from this in SignalDesk.") }}
+{% if missing_only %}{{ empty_state("Every account has its ARR set.") }}{% else %}{{ empty_state("No accounts yet. In Claude, paste a call note and say: Log the signals from this in SignalDesk.") }}{% endif %}
 {% endif %}
 {% endblock %}

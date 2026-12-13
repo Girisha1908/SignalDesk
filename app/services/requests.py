@@ -41,7 +41,8 @@ def title_score(query: str):
 class RequestStats:
     mentions: int
     accounts: int
-    arr: int = 0  # summed over DISTINCT accounts in the evidence
+    arr: int = 0          # KNOWN ARR, summed over the DISTINCT accounts in the evidence
+    arr_missing: int = 0  # how many of those accounts have no ARR set (NULL, never 0)
 
 
 def get_request(session: Session, workspace_id: int, request_id: int) -> FeatureRequest:
@@ -79,15 +80,21 @@ def stats_for(session: Session, workspace_id: int, request_ids: list[int]) -> di
         .group_by(RequestEvidence.request_id)
     )
     found = {rid: RequestStats(m, a) for rid, m, a in session.execute(stmt)}
-    for rid, arr in arr_for(session, workspace_id, request_ids).items():
+    for rid, (arr, missing) in arr_parts(session, workspace_id, request_ids).items():
         if rid in found:
-            found[rid].arr = arr
+            found[rid].arr, found[rid].arr_missing = arr, missing
     return {rid: found.get(rid, RequestStats(0, 0)) for rid in request_ids}
 
 
 def arr_for(session: Session, workspace_id: int, request_ids: list[int]) -> dict[int, int]:
-    """ARR per request: sum of accounts.arr over the DISTINCT accounts in its
-    evidence (an account with three quotes counts once). Computed in SQL."""
+    """Known ARR per request (see arr_parts)."""
+    return {rid: arr for rid, (arr, _) in arr_parts(session, workspace_id, request_ids).items()}
+
+
+def arr_parts(session: Session, workspace_id: int, request_ids: list[int]) -> dict[int, tuple[int, int]]:
+    """Per request: (sum of KNOWN accounts.arr, number of accounts with no ARR
+    set), over the DISTINCT accounts in its evidence (an account with three
+    quotes counts once). Unknown ARR is NULL and never counted as 0. SQL."""
     from app.models import Account
 
     pairs = (
@@ -97,10 +104,11 @@ def arr_for(session: Session, workspace_id: int, request_ids: list[int]) -> dict
         .distinct()
         .subquery()
     )
-    stmt = (select(pairs.c.request_id, func.coalesce(func.sum(Account.arr), 0))
+    stmt = (select(pairs.c.request_id, func.coalesce(func.sum(Account.arr), 0),
+                   func.count().filter(Account.arr.is_(None)))
             .join(Account, Account.id == pairs.c.account_id)
             .group_by(pairs.c.request_id))
-    return {rid: int(total) for rid, total in session.execute(stmt)}
+    return {rid: (int(total), int(missing)) for rid, total, missing in session.execute(stmt)}
 
 
 def scored_requests(session: Session, workspace_id: int, query: str, min_score: float,
@@ -120,7 +128,8 @@ def scored_requests(session: Session, workspace_id: int, query: str, min_score: 
 def match_rows(session: Session, workspace_id: int, scored: list[tuple[float, FeatureRequest]]) -> list[dict]:
     stats = stats_for(session, workspace_id, [r.id for _, r in scored])
     return [{"id": r.id, "title": r.title, "similarity": s, "mentions": stats[r.id].mentions,
-             "accounts": stats[r.id].accounts, "arr": stats[r.id].arr, "status": r.status} for s, r in scored]
+             "accounts": stats[r.id].accounts, "arr": stats[r.id].arr, "arr_not_set": stats[r.id].arr_missing,
+             "status": r.status} for s, r in scored]
 
 
 def find_requests(session: Session, workspace_id: int, query: str, limit: int = 10) -> list[dict]:
@@ -242,6 +251,7 @@ def upsert_feature_request(session: Session, workspace_id: int, actor: str, requ
     stats = stats_for(session, workspace_id, [req.id])[req.id]
     return {"request": req, "created": created,
             "added_signal_ids": added, "mentions": stats.mentions, "accounts": stats.accounts, "arr": stats.arr,
+            "arr_not_set": stats.arr_missing,
             "possible_duplicates": []}
 
 
@@ -256,7 +266,8 @@ class RequestRow:
     request: FeatureRequest
     mentions: int
     accounts: int
-    arr: int = 0
+    arr: int = 0          # known ARR only
+    arr_missing: int = 0  # accounts behind it with no ARR set
 
 
 SORTS = ("arr", "accounts")
@@ -273,10 +284,12 @@ def list_requests(session: Session, workspace_id: int, status: str | None = None
         q = query.strip().lower()
         reqs = [r for r in reqs if q in r.title.lower()]
     stats = stats_for(session, workspace_id, [r.id for r in reqs])
-    rows = [RequestRow(r, stats[r.id].mentions, stats[r.id].accounts, stats[r.id].arr) for r in reqs]
+    rows = [RequestRow(r, stats[r.id].mentions, stats[r.id].accounts, stats[r.id].arr, stats[r.id].arr_missing)
+            for r in reqs]
     if sort == "accounts":
         rows.sort(key=lambda row: (row.accounts, row.arr, row.mentions, row.request.id), reverse=True)
     else:
+        # Known ARR first; where that ties (e.g. none known yet), more accounts rank higher.
         rows.sort(key=lambda row: (row.arr, row.accounts, row.mentions, row.request.id), reverse=True)
     return rows
 

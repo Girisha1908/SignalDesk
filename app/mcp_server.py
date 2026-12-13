@@ -56,7 +56,8 @@ INSTRUCTIONS = """You are logging customer signals into SignalDesk.
 10. When the user asks "what happened this week?", call get_digest.
 11. When the user asks who is waiting on us for an update, call list_waiting. You cannot email customers; point the user to the app_url, where a person sends the update.
 12. When the user asks which accounts mentioned something (for example "Which enterprise accounts mentioned API latency or stalled onboarding in the last 30 days?"), call search_signals with the key words and close synonyms as terms, plus segment and since_days. If it finds little, call it again without terms and judge by meaning. Answer with each account's exact quotes, the date and the timestamp when there is one, and the app links. Never invent a quote.
-13. When a source names a person at the customer together with their email address (an email's From line or signature), call add_contact so they can get planned / shipped emails later. Never guess an address. Adding a contact sends nothing."""
+13. When a source names a person at the customer, call add_contact with their name, and with contact_email only if the source shows their address (an email's From line, a signature, an attendee list). Never guess or invent an address: a contact saved without one waits for a person to add it. Adding a contact sends nothing.
+14. Set ARR only with set_account_arr, and only when the source states an amount ("our contract is ₹24 lakh a year"). Never estimate revenue. Leave it unset otherwise; a person adds it in the app."""
 
 mcp = MCPServer("SignalDesk", instructions=INSTRUCTIONS)
 
@@ -160,7 +161,8 @@ def upsert_account(ctx: Context, name: str, domain: str | None = None, segment: 
 @mcp.tool()
 def set_account_arr(ctx: Context, account_id: int, arr: int) -> dict:
     """Set an account's annual recurring revenue, in the workspace currency
-    (see whoami), as a whole number. Use it when a source states a contract value."""
+    (see whoami), as a whole number. Only when a source states the amount
+    (e.g. "our contract is ₹24 lakh a year"). Never estimate revenue."""
     def work(session: Session, ws_id: int) -> dict:
         acc = account_service.set_arr(session, ws_id, ACTOR, account_id, arr, action="set_account_arr")
         return account_json(acc)
@@ -311,6 +313,7 @@ def upsert_feature_request(ctx: Context, request_id: int | None = None, title: s
         return {"request_id": req.id, "title": req.title, "created": out["created"],
                 "added_signal_ids": out["added_signal_ids"],
                 "mentions": out["mentions"], "accounts": out["accounts"], "arr": out["arr"],
+                "arr_not_set": out["arr_not_set"],
                 "app_url": app_url(f"/app/requests/{req.id}")}
     return run_tool(ctx, work)
 
@@ -333,10 +336,12 @@ def add_person_fact(ctx: Context, account_id: int, person_name: str, fact: str,
 
 
 @mcp.tool()
-def add_contact(ctx: Context, account_id: int, name: str, contact_email: str) -> dict:
+def add_contact(ctx: Context, account_id: int, name: str, contact_email: str | None = None) -> dict:
     """Save a person at a customer account who can get "planned" / "shipped"
-    emails, when a source shows their email address (e.g. an email's From
-    line). Returns the existing contact if that address is already saved.
+    emails. Pass contact_email only when the source shows their address (e.g.
+    an email's From line); never guess one. Without it the contact is saved
+    with no email, and a person adds it in the app. Returns the existing
+    contact for the same address (or the same name with no email yet).
     Sends nothing: a person confirms every customer email in the app."""
     def work(session: Session, ws_id: int) -> dict:
         contact, created = contact_service.add_contact(session, ws_id, ACTOR, account_id, name, contact_email,

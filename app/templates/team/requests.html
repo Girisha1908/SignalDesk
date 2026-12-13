@@ -57,7 +57,10 @@
           <td class="px-gutter-md py-gutter-md"><a href="/app/requests/{{ w.request_id }}" class="font-body text-body-md text-light-on-surface hover:text-link hover:underline">{{ w.title }}</a></td>
           <td class="px-gutter-md py-gutter-md">{{ status_pill(w.status) }}</td>
           <td class="px-gutter-md py-gutter-md text-right font-body text-body-md tabular-nums text-accent">{{ w.days }} days</td>
-          <td class="px-gutter-md py-gutter-md text-right font-body text-body-md tabular-nums whitespace-nowrap">{{ w.arr|money(workspace.currency) }}</td>
+          <td class="px-gutter-md py-gutter-md text-right font-body text-body-md tabular-nums whitespace-nowrap">
+            {{ w.arr|account_arr(workspace.currency) }}
+            {% if w.arr is none %}<a href="/app/accounts/{{ w.account_id }}#arr" class="block font-label text-label-sm text-link hover:underline">Add ARR</a>{% endif %}
+          </td>
           <td class="px-gutter-lg py-gutter-md text-right"><a href="/app/requests/{{ w.request_id }}?email=update#email" class="{{ button_secondary() }}">Send update</a></td>
         </tr>
         {% endfor %}
@@ -70,6 +73,12 @@
 </section>
 {% else %}
 <section aria-label="Feature requests" class="flex flex-col gap-gutter-sm">
+  {% if rows and arr_not_set %}
+  <p role="status" class="bg-accent-soft/40 border border-accent/30 rounded px-gutter-md py-2.5 font-body text-body-sm">
+    {{ arr_not_set }} account{{ '' if arr_not_set == 1 else 's' }} {{ 'has' if arr_not_set == 1 else 'have' }} no revenue yet. Add it to rank requests by money.
+    <a href="/app/accounts?arr=missing" class="text-link hover:underline">Add ARR</a>
+  </p>
+  {% endif %}
   {% if rows %}
   <div class="bg-light-surface border border-light-outline rounded overflow-x-auto">
     <table class="w-full text-left border-collapse">
@@ -100,7 +109,10 @@
               </div>
             </div>
           </td>
-          <td class="px-gutter-md py-gutter-md text-right font-body text-body-md tabular-nums whitespace-nowrap">{{ row.arr|money(workspace.currency) }}</td>
+          <td class="px-gutter-md py-gutter-md text-right font-body text-body-md tabular-nums whitespace-nowrap">
+            {{ request_arr(row.arr, row.arr_missing, row.accounts, workspace.currency) }}
+            {% if row.arr_missing %}<a href="/app/accounts?arr=missing" class="block font-label text-label-sm text-link hover:underline">Add ARR</a>{% endif %}
+          </td>
           <td class="px-gutter-md py-gutter-md text-right font-body text-body-md tabular-nums">{{ row.accounts }}</td>
           <td class="px-gutter-md py-gutter-md text-right font-body text-body-md tabular-nums">{{ row.mentions }}</td>
           <td class="px-gutter-md py-gutter-md">{{ priority_pill(r.urgency) }}</td>

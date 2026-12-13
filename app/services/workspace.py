@@ -52,7 +52,8 @@ def top_requests(session: Session, workspace_id: int, account_id: int | None = N
     stats = request_service.stats_for(session, workspace_id, [r.id for r in reqs])
     reqs.sort(key=lambda r: (stats[r.id].arr, stats[r.id].accounts, stats[r.id].mentions), reverse=True)
     return [{"id": r.id, "title": r.title, "status": r.status, "accounts": stats[r.id].accounts,
-             "mentions": stats[r.id].mentions, "arr": stats[r.id].arr} for r in reqs[:limit]]
+             "mentions": stats[r.id].mentions, "arr": stats[r.id].arr,
+             "arr_not_set": stats[r.id].arr_missing} for r in reqs[:limit]]
 
 
 def open_signals(session: Session, workspace_id: int, signal_type: str, account_id: int | None = None,

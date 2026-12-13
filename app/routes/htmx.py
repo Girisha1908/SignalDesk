@@ -226,9 +226,10 @@ def quotes_limit() -> int:
 
 
 @router.post("/accounts/{account_id}/arr")
-def account_arr(account_id: int, arr: str = Form(""), user: User = Depends(admin_user),
+def account_arr(account_id: int, arr: str = Form(""), user: User = Depends(team_user),
                 session: Session = Depends(db.get_session)):
-    """Admin only: set an account's ARR (whole units of the workspace currency)."""
+    """Admins and members: set an account's ARR (whole units of the workspace
+    currency). Empty means "not set" (stored NULL, never 0)."""
     from app.services import accounts as account_service
 
     value = arr.replace(",", "").strip()
@@ -255,13 +256,29 @@ def account_segment(account_id: int, segment: str = Form(""), user: User = Depen
 @router.post("/accounts/{account_id}/contacts")
 def contact_add(account_id: int, name: str = Form(...), email: str = Form(...), user: User = Depends(admin_user),
                 session: Session = Depends(db.get_session)):
-    """Admin only: add a contact who can get planned / shipped emails."""
+    """Admin only: add a contact who can get planned / shipped emails. If a
+    contact with this name was saved without an email, the address is added to it."""
     from app.services import contacts as contact_service
 
-    _, created = contact_service.add_contact(session, user.workspace_id, actor(user), account_id, name, email,
-                                             action="add_contact")
-    if not created:
+    address = contact_service.clean_email(email)
+    if not address:
+        raise ServiceError("Enter an email address.")
+    if contact_service.find_by_email(session, user.workspace_id, account_id, address):
         raise ServiceError("That email is already a contact on this account.")
+    contact_service.add_contact(session, user.workspace_id, actor(user), account_id, name, address,
+                                action="add_contact")
+    session.commit()
+    return refresh()
+
+
+@router.post("/contacts/{contact_id}/email")
+def contact_email(contact_id: int, email: str = Form(...), user: User = Depends(admin_user),
+                  session: Session = Depends(db.get_session)):
+    """Admin only: add the missing email of a contact Claude saved from a
+    transcript that named them without an address."""
+    from app.services import contacts as contact_service
+
+    contact_service.set_email(session, user.workspace_id, actor(user), contact_id, email)
     session.commit()
     return refresh()
 

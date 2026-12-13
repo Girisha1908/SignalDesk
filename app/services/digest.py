@@ -24,7 +24,7 @@ from app.models import Account, FeatureRequest, OutboxEmail, Signal, User, Works
 from app.services import ServiceError, activity
 from app.services import requests as request_service
 from app.services import waiting as waiting_service
-from app.views import money
+from app.views import account_arr, money, request_arr
 
 IST = timezone(timedelta(hours=5, minutes=30))
 DAYS = 7
@@ -63,7 +63,8 @@ def arr_at_risk(session: Session, workspace_id: int) -> int:
 
 
 def request_json(row: request_service.RequestRow) -> dict:
-    return {"id": row.request.id, "title": row.request.title, "arr": row.arr, "status": row.request.status}
+    return {"id": row.request.id, "title": row.request.title, "arr": row.arr, "arr_not_set": row.arr_missing,
+            "accounts": row.accounts, "status": row.request.status}
 
 
 def build(session: Session, workspace_id: int, now: datetime | None = None) -> Digest:
@@ -90,14 +91,20 @@ def build(session: Session, workspace_id: int, now: datetime | None = None) -> D
     return d
 
 
+def arr_words(text: str) -> str:
+    """"₹33L" -> "₹33L ARR"; "Not set" -> "ARR not set" (never ₹0)."""
+    return "ARR not set" if text == "Not set" else f"{text} ARR"
+
+
 def render_text(d: Digest) -> str:
     """The digest as plain text (the page, the email and get_digest all use it)."""
     m = lambda amount: money(amount, d.currency)  # noqa: E731 - short local helper
+    req_arr = lambda r: arr_words(request_arr(r["arr"], r["arr_not_set"], r["accounts"], d.currency))  # noqa: E731
     day = lambda when: when.astimezone(IST).strftime("%d %b %Y")  # noqa: E731
     lines = [f"{d.workspace_name}: your week in SignalDesk", f"{day(d.since)} to {day(d.now)}", ""]
 
     lines.append(f"New requests ({len(d.new_requests)})")
-    lines += [f"- {r['title']} ({m(r['arr'])} ARR)" for r in d.new_requests] or ["- None this week"]
+    lines += [f"- {r['title']} ({req_arr(r)})" for r in d.new_requests] or ["- None this week"]
     lines.append("")
 
     lines.append(f"New risks ({len(d.new_risks)}). ARR at risk: {m(d.arr_at_risk)}")
@@ -105,12 +112,12 @@ def render_text(d: Digest) -> str:
     lines.append("")
 
     lines.append("Top requests by ARR")
-    lines += [f"{n}. {r['title']} ({m(r['arr'])} ARR, {r['status']})"
+    lines += [f"{n}. {r['title']} ({req_arr(r)}, {r['status']})"
               for n, r in enumerate(d.top_requests, 1)] or ["- No open requests"]
     lines.append("")
 
     lines.append(f"Waiting on us ({len(d.waiting)})")
-    lines += [f"- {w['account']}: {w['request']} ({w['status']}, {w['days']} days, {m(w['arr'])} ARR)"
+    lines += [f"- {w['account']}: {w['request']} ({w['status']}, {w['days']} days, {arr_words(account_arr(w['arr'], d.currency))})"
               for w in d.waiting] or ["- Nobody is waiting"]
     lines += ["", f"Open SignalDesk: {config.BASE_URL}/app/digest", "", FOOTER]
     return "\n".join(lines)

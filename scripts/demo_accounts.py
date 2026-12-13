@@ -3,9 +3,10 @@ size tier.
 
 Used two ways, plain code only (no AI):
 - When Claude creates one of these accounts in the demo workspace (slug
-  "northwind"), services/accounts.upsert_account calls apply() to fill in ARR
-  and tier, so requests show revenue right after the samples are logged
-  (the Excel export request: Zippy 18L + Kestrel 24L + Lumen 9L = ₹51L).
+  "northwind"), matched by its exact company name only,
+  services/accounts.upsert_account calls apply() to fill in ARR and tier,
+  so requests show revenue right after the samples are logged (the Excel
+  export request: Zippy 18L + Kestrel 24L + Lumen 9L = ₹51L).
 - The test-only sample data in scripts/seed.py builds its accounts from here.
 
 Any other workspace is never touched.
@@ -35,14 +36,11 @@ DEMO_ACCOUNTS = (
 )
 
 
-def lookup(name: str | None, domain: str | None) -> DemoAccount | None:
-    """The demo account with this name (case and spacing ignored) or domain."""
+def lookup(name: str | None) -> DemoAccount | None:
+    """The demo account with exactly this company name (case and spacing
+    ignored). Only the five demo names match; nothing else is ever filled."""
     key = " ".join((name or "").lower().split())
-    dom = (domain or "").lower().strip()
-    for demo in DEMO_ACCOUNTS:
-        if key == demo.name.lower() or (dom and dom == demo.domain):
-            return demo
-    return None
+    return next((demo for demo in DEMO_ACCOUNTS if key == demo.name.lower()), None)
 
 
 def apply(session: Session, workspace_slug: str, account, actor: str = "system") -> bool:
@@ -52,7 +50,7 @@ def apply(session: Session, workspace_slug: str, account, actor: str = "system")
 
     if workspace_slug != DEMO_SLUG:
         return False
-    demo = lookup(account.name, account.domain)
+    demo = lookup(account.name)
     if demo is None:
         return False
     account.arr, account.segment = demo.arr, demo.tier

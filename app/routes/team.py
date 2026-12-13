@@ -130,7 +130,8 @@ def requests_page(request: Request, status: str | None = None, q: str | None = N
     return render("team/requests.html", shell(
         request, session, user, "requests", page_title="Requests", rows=rows, status=status, q=q, sort=sort,
         status_tabs=STATUS_TABS, visible=visible, total=total,
-        push_count=len(request_service.push_all_candidates(rows))))
+        push_count=len(request_service.push_all_candidates(rows)),
+        arr_not_set=account_service.arr_not_set_count(session, ws_id)))
 
 
 def request_accounts(evidence: list) -> list[tuple[int, str]]:
@@ -150,6 +151,7 @@ def request_detail(request: Request, request_id: int, email: str | None = None, 
     visible, total = request_service.portal_counts(session, ws_id)
     # ?email=update shows the "update" email preview ("Send update" on Waiting on us).
     email_kind, email_drafts = outbox_service.preview(session, ws_id, req.id, email)
+    email_missing = outbox_service.missing_emails(session, ws_id, req.id) if email_kind else []
     targets = [r for r in request_service.live_requests(session, ws_id) if r.id != req.id]
     targets.sort(key=lambda r: r.title.lower())
     return render("team/request_detail.html", shell(
@@ -157,7 +159,7 @@ def request_detail(request: Request, request_id: int, email: str | None = None, 
         evidence=evidence, stats=request_service.stats_for(session, ws_id, [req.id])[req.id],
         duplicates=[] if req.merged_into_id else request_service.possible_duplicates(session, ws_id, req.title,
                                                                                     exclude_id=req.id),
-        email_kind=email_kind, email_drafts=email_drafts,
+        email_kind=email_kind, email_drafts=email_drafts, email_missing=email_missing,
         accounts=request_accounts(evidence), visible=visible, total=total, merge_targets=targets))
 
 
@@ -198,9 +200,15 @@ def signals_page(request: Request, type: str = "opportunity", category: int | No
 
 
 @router.get("/accounts")
-def accounts_page(request: Request, user: User = Depends(team_user), session: Session = Depends(db.get_session)):
+def accounts_page(request: Request, arr: str | None = None, user: User = Depends(team_user),
+                  session: Session = Depends(db.get_session)):
+    """?arr=missing lists only accounts with no ARR entered yet."""
     rows = account_service.account_rows(session, user.workspace_id)
-    return render("team/accounts.html", shell(request, session, user, "accounts", page_title="Accounts", rows=rows))
+    missing_only = arr == "missing"
+    if missing_only:
+        rows = [r for r in rows if r["account"].arr is None]
+    return render("team/accounts.html", shell(request, session, user, "accounts", page_title="Accounts", rows=rows,
+                                              missing_only=missing_only))
 
 
 def account_evidence(session: Session, ws_id: int, account_id: int) -> list[dict]:

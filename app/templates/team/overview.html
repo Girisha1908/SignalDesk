@@ -30,7 +30,7 @@
             <span class="font-body text-body-md text-light-on-surface">{{ row.request.title }}</span>
             {{ chip(classification_label(row.request.classification)) }}
           </div>
-          <span class="font-body text-body-sm text-light-on-surface-muted tabular-nums">{{ row.arr|money(workspace.currency) }} ARR · {{ row.accounts }} account{{ '' if row.accounts == 1 else 's' }} · {{ row.mentions }} mention{{ '' if row.mentions == 1 else 's' }}</span>
+          <span class="font-body text-body-sm text-light-on-surface-muted tabular-nums">{{ request_arr(row.arr, row.arr_missing, row.accounts, workspace.currency) }} ARR · {{ row.accounts }} account{{ '' if row.accounts == 1 else 's' }} · {{ row.mentions }} mention{{ '' if row.mentions == 1 else 's' }}</span>
         </div>
         {{ status_pill(row.request.status) }}
       </a>

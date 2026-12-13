@@ -35,7 +35,7 @@ class WaitingItem:
     title: str
     status: str
     days: int
-    arr: int  # this account's ARR (0 when unknown)
+    arr: int | None  # this account's ARR (None when nobody has entered it)
     last_update: datetime
 
 
@@ -69,9 +69,9 @@ def all_items(session: Session, workspace_id: int, now: datetime | None = None) 
     for req, acc in pairs(session, workspace_id):
         last = emailed.get((req.id, acc.id)) or req.status_changed_at
         items.append(WaitingItem(account_id=acc.id, account_name=acc.name, request_id=req.id, title=req.title,
-                                 status=req.status, days=max(0, (now - last).days), arr=acc.arr or 0,
+                                 status=req.status, days=max(0, (now - last).days), arr=acc.arr,
                                  last_update=last))
-    items.sort(key=lambda i: (-i.days, -i.arr, i.account_name, i.request_id))
+    items.sort(key=lambda i: (-i.days, -(i.arr or 0), i.account_name, i.request_id))
     return items
 
 
@@ -83,8 +83,8 @@ def waiting_items(session: Session, workspace_id: int, min_days: int | None = No
 
 
 def waiting_arr(items: list[WaitingItem]) -> int:
-    """ARR involved: each waiting account counted once."""
-    return sum({i.account_id: i.arr for i in items}.values())
+    """Known ARR involved: each waiting account counted once."""
+    return sum({i.account_id: i.arr or 0 for i in items}.values())
 
 
 def item_json(item: WaitingItem) -> dict:

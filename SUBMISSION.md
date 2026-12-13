@@ -57,6 +57,10 @@ Both URLs reach the same demo workspace. An unknown key gets HTTP 401.
    - Ask Claude **"What happened this week?"** It calls `get_digest`: new requests, new risks, ARR at risk, top 3 requests by ARR and who is waiting.
    - In the app, open **Monday digest**, click **Send now**, then open the **Outbox**: one digest each for the admin and the member. Clicking again the same week sends nothing new. A GitHub Actions workflow sends it every Monday at 9:00 IST.
 
+### Try your own data
+
+Paste any call transcript into Claude and say "Log the signals from this in SignalDesk." Then open Accounts and add each new customer's yearly revenue, so requests rank by money. Customers' emails come from the transcript; add any that are missing on the account page.
+
 ## 5. No AI inside
 
 SignalDesk contains no AI model keys, SDKs or model calls. Claude runs in the evaluator's own Claude account and reaches SignalDesk only through the MCP connector. The "Claude summary" on a request is plain text Claude sends in through a tool. Quote checking, duplicate detection, ARR, emails, the inbox, Waiting on us and the Monday digest are plain Python, SQL (`pg_trgm`) and templates.
