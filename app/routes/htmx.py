@@ -174,6 +174,18 @@ def request_notify(request_id: int, background: BackgroundTasks, kind: str = For
     return refresh()
 
 
+@router.post("/email-drafts/{draft_id}")
+def email_draft_edit(draft_id: int, subject: str = Form(""), body: str = Form(""), user: User = Depends(team_user),
+                     session: Session = Depends(db.get_session)):
+    """A team member edits Claude's draft before an admin sends it. Their
+    text is what goes out; the draft is then labelled "edited by <name>"."""
+    from app.services import drafts as draft_service
+
+    draft_service.edit_draft(session, user.workspace_id, actor(user), draft_id, subject, body)
+    session.commit()
+    return refresh()
+
+
 @router.post("/digest/send")
 def digest_send(background: BackgroundTasks, user: User = Depends(admin_user),
                 session: Session = Depends(db.get_session)):

@@ -1,4 +1,4 @@
-"""SignalDesk's MCP server: the 18 tools a team's Claude calls.
+"""SignalDesk's MCP server: the 20 tools a team's Claude calls.
 
 Built on the official MCP Python SDK v2, where FastMCP is now called
 MCPServer (from mcp.server.mcpserver import MCPServer).
@@ -15,12 +15,15 @@ Rules enforced here and in app/services/:
 - Tools only call services, never the database directly.
 - Every write records activity with actor "claude" and the tool name.
 - No tool takes status or portal_visible, and none touches users or keys.
+- No tool sends email or approves a draft: save_email_drafts only stores
+  drafts that a person reviews and sends in the app.
 """
 
 from collections.abc import Callable
 from typing import Literal
 
 from anyio import to_thread
+from pydantic import BaseModel, Field
 from mcp.server.mcpserver import Context, MCPServer
 from mcp.server.mcpserver.exceptions import ToolError
 from mcp.server.transport_security import TransportSecuritySettings
@@ -33,6 +36,7 @@ from app.services import accounts as account_service
 from app.services import categories as category_service
 from app.services import contacts as contact_service
 from app.services import digest as digest_service
+from app.services import drafts as draft_service
 from app.services import inbox as inbox_service
 from app.services import requests as request_service
 from app.services import search as search_service
@@ -57,7 +61,8 @@ INSTRUCTIONS = """You are logging customer signals into SignalDesk.
 11. When the user asks who is waiting on us for an update, call list_waiting. You cannot email customers; point the user to the app_url, where a person sends the update.
 12. When the user asks which accounts mentioned something (for example "Which enterprise accounts mentioned API latency or stalled onboarding in the last 30 days?"), call search_signals with the key words and close synonyms as terms, plus segment and since_days. If it finds little, call it again without terms and judge by meaning. Answer with each account's exact quotes, the date and the timestamp when there is one, and the app links. Never invent a quote.
 13. When a source names a person at the customer, call add_contact with their name, and with contact_email only if the source shows their address (an email's From line, a signature, an attendee list). Never guess or invent an address: a contact saved without one waits for a person to add it. Adding a contact sends nothing.
-14. Set ARR only with set_account_arr, and only when the source states an amount ("our contract is ₹24 lakh a year"). Never estimate revenue. Leave it unset otherwise; a person adds it in the app."""
+14. Set ARR only with set_account_arr, and only when the source states an amount ("our contract is ₹24 lakh a year"). Never estimate revenue. Leave it unset otherwise; a person adds it in the app.
+15. When asked to draft update emails, call get_request_contacts, write one short plain email per contact that refers to what they asked in their own words, then call save_email_drafts. Never claim the email was sent; tell the user to review and send it in SignalDesk."""
 
 mcp = MCPServer("SignalDesk", instructions=INSTRUCTIONS)
 
@@ -350,6 +355,46 @@ def add_contact(ctx: Context, account_id: int, name: str, contact_email: str | N
                 "notify": contact.notify, "created": created,
                 "app_url": app_url(f"/app/accounts/{account_id}#contacts")}
     return run_tool(ctx, work)
+
+@mcp.tool()
+def get_request_contacts(ctx: Context, request_id: int) -> dict:
+    """Read-only. Everything needed to write personal "planned" / "shipped"
+    emails for a request: its title, status and customer note, and each
+    linked contact (name, contact_email, account) with the exact quotes
+    their account gave, the source kind and the date. Contacts with
+    can_draft=false have no email yet; skip them."""
+    def work(session: Session, ws_id: int) -> dict:
+        out = draft_service.request_contacts(session, ws_id, request_id)
+        out["app_url"] = app_url(f"/app/requests/{out['request_id']}#email")
+        return out
+    return run_tool(ctx, work)
+
+
+class EmailDraftIn(BaseModel):
+    """One personal email for one contact."""
+    contact_id: int = Field(description="A contact_id from get_request_contacts.")
+    subject: str = Field(description="One line, at most 120 characters.")
+    body: str = Field(description="Plain text, at most 2,000 characters. No HTML. Do not add a signature footer.")
+
+
+@mcp.tool()
+def save_email_drafts(ctx: Context, request_id: int, kind: Literal["planned", "shipped"],
+                      drafts: list[EmailDraftIn]) -> dict:
+    """Store personal email drafts for a request's contacts (one per
+    contact). Each contact must be linked to the request and have an email.
+    Replaces that contact's unsent draft of the same kind. This NEVER sends:
+    a person reviews, may edit, and sends them in SignalDesk (app_url)."""
+    def work(session: Session, ws_id: int) -> dict:
+        items = [draft_service.DraftIn(d.contact_id, d.subject, d.body) for d in drafts]
+        out = draft_service.save_drafts(session, ws_id, ACTOR, request_id, kind, items)
+        req = out["request"]
+        note = ("Saved as drafts only. Nothing was sent: a person reviews and sends them in SignalDesk.")
+        if req.status != kind:
+            note += f" The request is {req.status}; the drafts show once a person sets it to {kind}."
+        return {"request_id": req.id, "kind": kind, "saved": out["saved"], "sent": False, "note": note,
+                "app_url": app_url(f"/app/requests/{req.id}#email")}
+    return run_tool(ctx, work)
+
 
 @mcp.tool()
 def create_task(ctx: Context, account_id: int, title: str, signal_id: int | None = None,

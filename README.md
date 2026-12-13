@@ -76,7 +76,7 @@ The [samples](samples/) folder holds three conversations from three different cu
 2. **Check the evidence.** In the team app, open **Requests > Scheduled Excel export of expense reports**. The quote is marked *Quote verified*. Click **View source** to see it highlighted in the call note.
 3. **Watch duplicates merge.** Paste [`samples/transcript.txt`](samples/transcript.txt) and [`samples/email.txt`](samples/email.txt) the same way. Claude creates Kestrel Health and Lumen Jewels, and their requests add evidence to the same one instead of creating new ones: 3 accounts and ₹51L of yearly revenue (the demo fills in each demo customer's revenue and tier when Claude creates it). Claude also saves Rohan Mehta, Meera Iyer and Priya Nair as contacts from the email addresses in the samples.
 4. **Process the inbox.** Say "Process my SignalDesk inbox." The queued Tunebox Audio call adds a fourth account (₹63L). You can queue your own calls and emails in **Inbox > Add to inbox** too.
-5. **Email the customers.** On the request, set **Status** to *Planned* or *Shipped* and write a **Note for customers**. The **Email customers** box previews one email per contact at every account that asked. Contacts come from Claude (an email's sender) or from the **Contacts** card on the Account page. A person the transcript named without an email shows as "Ravi (Acme Corp): no email, add one" with a field to add it; Claude never guesses an address. Nothing is sent until an admin clicks **Confirm and send**; Claude cannot send email.
+5. **Email the customers.** On the request, set **Status** to *Planned* or *Shipped* and write a **Note for customers**. The **Email customers** box previews one email per contact at every account that asked. Contacts come from Claude (an email's sender) or from the **Contacts** card on the Account page. To make the emails personal, click **Draft emails with Claude**, copy the prompt ("Draft the 'shipped' emails for request #12 in SignalDesk.") and paste it into Claude. Claude writes one short email per contact from their own words and saves it as a draft; the preview marks it "Drafted by Claude", anyone can edit it, and anyone without a draft gets the plain template. A person the transcript named without an email shows as "Ravi (Acme Corp): no email, add one" with a field to add it; Claude never guesses an address. Nothing is sent until an admin clicks **Confirm and send**; Claude cannot send email.
 
 **Your own transcripts.** Paste any call transcript into Claude and say "Log the signals from this in SignalDesk." Companies outside the demo get no revenue: they show **Not set** (never ₹0) with an **Add ARR** link, a request shows "₹18L + 2 accounts not set", and the Requests list ranks by known revenue, then by number of accounts. Claude sets revenue only when the source states an amount.
 6. **Check the Outbox.** Every email is listed with its status. On the demo they are logged instead of delivered; add SMTP settings to send them for real. Nobody gets the same email twice.
@@ -172,6 +172,8 @@ SignalDesk tracks how long each customer on a planned or building request has go
 | `get_digest` | This week's digest |
 | `search_signals` | Search signals across accounts by words, segment, type, category and date, with exact quotes and in-call timestamps |
 | `add_contact` | Save a customer contact named in a source, with an email only when the source shows it, for planned / shipped emails |
+| `get_request_contacts` | Read a request's contacts with the exact words their account used (read-only) |
+| `save_email_drafts` | Save personal planned / shipped email drafts; a person reviews, edits and sends them in the app |
 
 Every tool returns compact JSON with an `app_url` so Claude can link straight into the app, and every write appears in Activity.
 
@@ -209,7 +211,7 @@ MCP tools and web routes both call `app/services/`, so Claude and people go thro
 ```
 app/
   main.py          entry point: /mcp dispatch, routers, sessions
-  mcp_server.py    the 18 MCP tools and Claude's instructions
+  mcp_server.py    the 20 MCP tools and Claude's instructions
   services/        signals, requests, accounts, tasks, activity, categories, users,
                    workspace, quotes, outbox, inbox, waiting, digest
   routes/          site, team, htmx, portal, inbound, cron

@@ -379,6 +379,35 @@ class OutboxEmail(Base):
     sent_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
 
 
+DRAFT_KINDS = ("planned", "shipped")
+
+
+class EmailDraft(Base):
+    """A personal "planned" / "shipped" email Claude wrote for one contact
+    (MCP save_email_drafts). Only a draft: a person reviews, may edit, and
+    sends it from Request detail with the usual confirm step. Deleted once
+    sent (the outbox row keeps the text). One per request, contact and kind."""
+
+    __tablename__ = "email_drafts"
+    __table_args__ = (
+        one_of("kind", DRAFT_KINDS),
+        Index("uq_email_draft_request_contact_kind", "request_id", "contact_id", "kind", unique=True),
+    )
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    workspace_id: Mapped[int] = workspace_fk()
+    request_id: Mapped[int] = mapped_column(ForeignKey("feature_requests.id", ondelete="CASCADE"), index=True)
+    contact_id: Mapped[int] = mapped_column(ForeignKey("account_contacts.id", ondelete="CASCADE"))
+    kind: Mapped[str] = mapped_column(String(20))
+    subject: Mapped[str] = mapped_column(String(120))
+    body: Mapped[str] = mapped_column(Text)
+    # Who wrote it ("claude") and, after a person changes it, their user id.
+    created_by: Mapped[str] = mapped_column(String(50))
+    edited_by: Mapped[str | None] = mapped_column(String(50), nullable=True)
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utcnow)
+    updated_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utcnow)
+
+
 class InboxItem(Base):
     """A call note, transcript or email waiting for Claude to process it."""
 

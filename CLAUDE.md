@@ -108,7 +108,13 @@ All plain code, SQL, dates and templates. No AI. Details in the spec ("Waiting o
 - Demo auto-fill matches the five demo company NAMES only (no domain match).
 - Tests: `tests/test_feature13_unknown_revenue.py`.
 
-MCP now has **18 tools** (the list lives in `tests/conftest.py` `MCP_TOOLS`).
+## Claude-written emails (migration 0008)
+
+- `get_request_contacts(request_id)` (read-only): request title, status, portal_note, and each linked contact with their account's exact quotes, source kind and date. `save_email_drafts(request_id, kind planned|shipped, drafts[{contact_id, subject, body}])`: drafts only, all or nothing; contact linked with an email and not yet emailed; subject one line ≤ 120, body ≤ 2,000, plain text; replaces the unsent draft. Service: `app/services/drafts.py`, table `email_drafts`.
+- Request detail: "Draft emails with Claude" shows the copyable prompt; each recipient shows "Drafted by Claude" (· edited by <name> after a person edits, `POST /app/x/email-drafts/{id}`, admins and members) or "Plain template". `outbox.preview`/`queue` use the draft when there is one; queue deletes used drafts. Sending stays the admin's Confirm and send.
+- No tool sends email, changes status or approves drafts. Instructions rule 15. Tests: `tests/test_feature14_email_drafts.py`.
+
+MCP now has **20 tools** (the list lives in `tests/conftest.py` `MCP_TOOLS`).
 
 ## Public website
 

@@ -211,4 +211,6 @@ def test_claude_cannot_change_status_or_send(client, ws):
                         headers=MCP_HEADERS).json()["result"]["tools"]
     for tool in tools:
         assert "status" not in tool["inputSchema"].get("properties", {})
-        assert not any(word in tool["name"] for word in ("email", "notify", "outbox"))
+        # save_email_drafts only stores drafts a person sends (tests/test_feature14_email_drafts.py).
+        if tool["name"] != "save_email_drafts":
+            assert not any(word in tool["name"] for word in ("email", "notify", "outbox", "send"))

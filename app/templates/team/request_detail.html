@@ -140,6 +140,17 @@
     {% set pending = email_drafts|rejectattr("already_queued")|list %}
     <section id="email" aria-label="Email customers" class="bg-light-surface border border-link/40 rounded p-gutter-md flex flex-col gap-2.5">
       <span class="font-eyebrow text-eyebrow uppercase text-link">EMAIL CUSTOMERS · {{ email_kind|upper }}</span>
+      {% if email_kind in ("planned", "shipped") and pending %}
+      <details>
+        <summary class="cursor-pointer inline-flex items-center gap-1 font-label text-label-sm text-link"><span class="material-symbols-outlined text-body-sm" aria-hidden="true">edit_note</span>Draft emails with Claude</summary>
+        <div class="flex items-start gap-2 pt-1.5">
+          <code id="draft-prompt" class="flex-1 rounded bg-light-surface-subtle px-2 py-1.5 font-mono text-mono-sm">Draft the '{{ email_kind }}' emails for request #{{ r.id }} in SignalDesk.</code>
+          <button type="button" class="{{ button_secondary() }}"
+            onclick="navigator.clipboard.writeText(document.getElementById('draft-prompt').textContent); this.textContent='Copied'">Copy</button>
+        </div>
+        <p class="pt-1 font-body text-body-sm text-light-on-surface-muted">Paste it into Claude. Claude writes one personal email per contact from their own words and saves them here as drafts. Nothing is sent until an admin confirms.</p>
+      </details>
+      {% endif %}
       {% for c, account_name in email_missing %}
       <div class="flex flex-wrap items-center gap-2 font-body text-body-sm">
         <span>{{ c.name }} ({{ account_name }}): <span class="text-accent">no email, add one</span></span>
@@ -158,13 +169,30 @@
         <p class="font-body text-body-sm text-light-on-surface-muted">Everyone has been emailed about this. <a href="/app/outbox" class="text-link hover:underline">Open the Outbox</a>.</p>
       {% else %}
         <p class="font-body text-body-sm">Preview. Nothing is sent until an admin confirms.</p>
-        <ul class="flex flex-col gap-1">
-          {% for d in pending %}<li class="font-mono text-mono-sm">{{ d.contact.email }} <span class="text-light-on-surface-muted">· {{ d.account_name }}</span></li>{% endfor %}
-        </ul>
-        <div class="border-t border-light-outline pt-2 flex flex-col gap-1">
-          <span class="font-label text-label-sm">Subject: {{ pending[0].subject }}</span>
-          <pre class="whitespace-pre-wrap font-body text-body-sm text-light-on-surface-muted">{{ pending[0].body }}</pre>
-        </div>
+        {% for d in pending %}
+        <article class="border-t border-light-outline pt-2 flex flex-col gap-1" aria-label="Email to {{ d.contact.name }}">
+          <span class="font-mono text-mono-sm">{{ d.contact.email }} <span class="text-light-on-surface-muted">· {{ d.account_name }}</span></span>
+          {% if d.draft_id %}
+          <span class="font-label text-label-sm text-accent">Drafted by Claude{% if d.edited_by_name %} · edited by {{ d.edited_by_name }}{% endif %}</span>
+          {% else %}
+          <span class="font-label text-label-sm text-light-on-surface-muted">Plain template</span>
+          {% endif %}
+          <span class="font-label text-label-sm">Subject: {{ d.subject }}</span>
+          <pre class="whitespace-pre-wrap font-body text-body-sm text-light-on-surface-muted">{{ d.body }}</pre>
+          {% if d.draft_id %}
+          <details>
+            <summary class="cursor-pointer font-label text-label-sm text-link">Edit</summary>
+            <form class="flex flex-col gap-1.5 pt-1.5" hx-post="/app/x/email-drafts/{{ d.draft_id }}">
+              <label class="sr-only" for="draft-subject-{{ d.draft_id }}">Subject for {{ d.contact.name }}</label>
+              <input id="draft-subject-{{ d.draft_id }}" name="subject" value="{{ d.subject }}" maxlength="120" required class="{{ input_class() }}">
+              <label class="sr-only" for="draft-body-{{ d.draft_id }}">Email to {{ d.contact.name }}</label>
+              <textarea id="draft-body-{{ d.draft_id }}" name="body" rows="6" maxlength="2000" required class="{{ input_class() }}">{{ d.draft_body }}</textarea>
+              <button type="submit" class="{{ button_secondary() }} self-start">Save draft</button>
+            </form>
+          </details>
+          {% endif %}
+        </article>
+        {% endfor %}
         {% if user.role == "admin" %}
         <button type="button" class="inline-flex items-center justify-center rounded px-3 py-1.5 bg-link text-ink-inverse font-label text-label-sm hover:opacity-90"
           hx-post="/app/x/requests/{{ r.id }}/notify" hx-vals='{"kind": "{{ email_kind }}"}'

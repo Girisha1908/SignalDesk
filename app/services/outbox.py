@@ -13,7 +13,10 @@ Flow (people only; no MCP tool can reach this):
 have waited on ("Waiting on us"). Unlike planned / shipped it may be sent
 again later; the preview only holds back contacts emailed in the last day.
 
-Templates are plain text with placeholders. No AI.
+Templates are plain text with placeholders. No AI. For planned / shipped,
+a contact may instead have a personal draft Claude wrote through MCP
+(services/drafts.py); the preview and the send use it, and anyone without
+one gets the template.
 """
 
 import smtplib
@@ -27,6 +30,7 @@ from sqlalchemy.orm import Session
 from app import config, db
 from app.models import AccountContact, Account, OutboxEmail, RequestEvidence, Signal, Workspace
 from app.services import ServiceError, activity
+from app.services import drafts as draft_service
 from app.services.requests import get_request
 
 FOOTER = "Sent with SignalDesk"
@@ -54,6 +58,9 @@ class Draft:
     subject: str
     body: str
     already_queued: bool
+    draft_id: int | None = None      # set when Claude wrote this one (EmailDraft)
+    edited_by_name: str | None = None  # the person who last edited Claude's draft
+    draft_body: str | None = None      # the draft's body without the footer, for the edit form
 
 
 def render(kind: str, name: str, portal_title: str, portal_note: str | None, workspace_name: str,
@@ -112,8 +119,14 @@ def preview(session: Session, workspace_id: int, request_id: int,
     if kind == "update":  # updates repeat; only hold back today's
         done = done.where(OutboxEmail.created_at >= datetime.now(timezone.utc) - timedelta(days=1))
     queued = set(session.scalars(done))
+    written = draft_service.drafts_for(session, workspace_id, req.id, kind) if kind in draft_service.DRAFT_KINDS else {}
     drafts = []
     for contact, account_name in recipients(session, workspace_id, req.id):
+        own = written.get(contact.id)
+        if own:  # Claude's personal draft (maybe edited by a person)
+            drafts.append(Draft(contact, account_name, own.subject, f"{own.body}\n\n{FOOTER}",
+                                contact.id in queued, own.id, draft_service.editor_name(session, own), own.body))
+            continue
         subject, body = render(kind, contact.name, req.portal_title or req.title, req.portal_note, ws.name,
                                req.status)
         drafts.append(Draft(contact, account_name, subject, body, contact.id in queued))
@@ -136,7 +149,10 @@ def queue(session: Session, workspace_id: int, actor: str, request_id: int, want
     if rows:
         activity.record(session, workspace_id, actor, "queue_emails", "feature_request", request_id,
                         {"kind": kind, "to": [r.to_email for r in rows], "title": get_request(
-                            session, workspace_id, request_id).title})
+                            session, workspace_id, request_id).title,
+                         "claude_drafts": sum(1 for d in new if d.draft_id)})
+        if kind in draft_service.DRAFT_KINDS:
+            draft_service.delete_sent(session, workspace_id, request_id, kind, [d.contact.id for d in new])
     return [r.id for r in rows]
 
 
