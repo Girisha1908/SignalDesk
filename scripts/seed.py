@@ -102,7 +102,7 @@ INBOX = [
      "at": on(11, 12, 9),
      "body": """Call note: Tunebox Audio, month-end reporting
 Date: 11 Dec 2026
-Attendees: Kabir Shah (Finance, Tunebox Audio), Liam Patel (CSM, Northwind Spend)
+Attendees: Kabir Shah <kabir@tunebox.demo> (Finance, Tunebox Audio), Liam Patel (CSM, Northwind Spend)
 
 Kabir said the card controls are fine but reporting takes too long.
 "Every Friday I export the expense report to Excel by hand for our department heads. Could it come out as a weekly Excel file on its own?"

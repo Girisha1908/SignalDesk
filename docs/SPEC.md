@@ -439,7 +439,7 @@ Put the email in a test Gmail inbox for the live connector demo, and keep `email
 
 ### Demo flow (2 minutes, from Reset demo data)
 
-1. In Claude: "Log the signals from these in SignalDesk", with the call note pasted, the transcript uploaded and the email pasted (or in a test Gmail inbox). Claude creates the three accounts (ARR and tier fill in automatically), logs the signals (each ✓ Quote verified), creates "Scheduled Excel export of expense reports" from the first and adds the other two as evidence, and saves Rohan Mehta, Meera Iyer and Priya Nair as contacts from the email addresses in their samples.
+1. In Claude: "Log the signals from these in SignalDesk", with the call note pasted, the transcript uploaded and the email pasted (or in a test Gmail inbox). Claude creates the three accounts (ARR and tier fill in automatically), logs the signals (each ✓ Quote verified), creates "Scheduled Excel export of expense reports" from the first and adds the other two as evidence, and saves Rohan Mehta, Dr. Anil Rao, Meera Iyer and Priya Nair as contacts from the email addresses in their samples.
 2. Requests shows the Excel export request: 3 accounts, ₹51L. Show that the server caught a duplicate title (possible\_duplicates in Claude's tool result, and the Possible duplicates box on the request).
 3. In Claude: "Process my SignalDesk inbox". The Tunebox Audio call joins the Excel request (4 accounts, ₹63L); the Deskhive email becomes an adoption risk on an enterprise account.
 4. Ask Claude a cross-account question, e.g. "Which enterprise accounts mentioned stalled onboarding in the last 30 days? Show the quotes." It answers with exact quotes, dates and call timestamps.

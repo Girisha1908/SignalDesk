@@ -4,7 +4,7 @@ After Reset demo data and logging the three samples:
 - the Excel export request has 3 accounts and ₹51L (ARR and tier come from
   scripts/demo_accounts.py when Claude creates the demo customers),
 - the Inbox holds the 2 seeded items,
-- the Shipped email preview lists exactly Rohan Mehta, Meera Iyer and Priya
+- the Shipped email preview lists exactly Rohan Mehta, Dr. Anil Rao, Meera Iyer and Priya
   Nair (Claude saved each from the email address in their sample),
 - Activity has one upsert_feature_request row per call.
 """
@@ -68,6 +68,12 @@ def ok(client, tool, **arguments):
     return result.get("structuredContent") or json.loads(result["content"][0]["text"])
 
 
+def customer_people(text: str) -> list[tuple[str, str]]:
+    """Every "Name <address@customer.demo>" in a sample, except Northwind Spend's own people."""
+    return [(name.strip(), address) for name, address in re.findall(r"([A-Z][\w. ]+?) <([^>@]+@[^>]+\.demo)>", text)
+            if not address.endswith("@northwind.demo")]
+
+
 def email_in(text: str, name: str) -> str:
     """The address the sample gives next to this person's name."""
     match = re.search(re.escape(name) + r"\s*<([^>]+@[^>]+\.demo)>", text)
@@ -96,6 +102,9 @@ def excel(ws, client):
         assert sig["quote_status"] == "verified"
         signal_ids.append(sig["signal_id"])
         ok(client, "add_contact", account_id=acc, name=person, contact_email=email_in(body, person))
+        for other, address in customer_people(body):  # everyone else the sample names with an address
+            if other != person:
+                ok(client, "add_contact", account_id=acc, name=other, contact_email=address)
     created = ok(client, "upsert_feature_request", title=TITLE, evidence_signal_ids=signal_ids[:1],
                  description="Email the weekly expense report as an Excel file.")
     ok(client, "upsert_feature_request", request_id=created["request_id"], evidence_signal_ids=signal_ids[1:])
@@ -146,12 +155,13 @@ def test_shipped_preview_lists_rohan_meera_and_priya(ws, excel):
         session.close()
     assert kind == "shipped"
     assert sorted((d.contact.name, d.contact.email) for d in drafts) == [
+        ("Dr. Anil Rao", "anil.rao@kestrelhealth.demo"),
         ("Meera Iyer", "meera.iyer@kestrelhealth.demo"),
         ("Priya Nair", "priya.nair@lumenjewels.demo"),
         ("Rohan Mehta", "rohan.mehta@zippyrides.demo"),
     ]
     page = admin.get(f"/app/requests/{excel}").text
-    assert "Confirm and send 3" in page
+    assert "Confirm and send 4" in page
 
 
 def test_autofill_never_touches_other_workspaces(ws):

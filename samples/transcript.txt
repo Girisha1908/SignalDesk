@@ -1,6 +1,6 @@
 Transcript: Kestrel Health, month-end close review
 Date: 10 Dec 2026
-Speakers: Dr. Anil Rao (Head of Operations, Kestrel Health), Meera Iyer <meera.iyer@kestrelhealth.demo> (Finance Controller, Kestrel Health), Maya Chen (Northwind Spend)
+Speakers: Dr. Anil Rao <anil.rao@kestrelhealth.demo> (Head of Operations, Kestrel Health), Meera Iyer <meera.iyer@kestrelhealth.demo> (Finance Controller, Kestrel Health), Maya Chen (Northwind Spend)
 
 [00:00:08] Maya: Thanks both for joining. I wanted to look at how month-end close is going across the hospitals.
 [00:00:15] Anil: Better than last year. The cards are working well for the ward supplies.
